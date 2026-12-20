@@ -507,14 +507,24 @@ export function setCurrency(code: string) {
   window.dispatchEvent(new CustomEvent("tailor-currency-change", { detail: code }));
 }
 
-/** Stored English category → display label. TR shows Turkish, others show stored English. */
-const KAT_TR: Record<string, string> = {
-  Rent: "Kira", Utilities: "Elektrik", Water: "Su", Heating: "Doğalgaz", Home: "Ev",
-  Workshop: "İş Yeri", Service: "Hizmet", Groceries: "Market", Other: "Diğer",
+/**
+ * Kategori etiketleri 7 dilde.
+ * Veritabanında İngilizce saklanır ("Rent"), ekranda kullanıcının dilinde görünür.
+ * Böylece Rus kullanıcı "Аренда", Arap kullanıcı "إيجار" görür — defteri kendi
+ * alfabesiyle tutar. Bilinmeyen kategori olduğu gibi döner.
+ */
+const KATETIK: Record<LocaleCode, Record<string, string>> = {
+  tr: { Rent: "Kira", Utilities: "Elektrik", Water: "Su", Heating: "Doğalgaz", Home: "Ev", Workshop: "İş Yeri", Service: "Hizmet", Groceries: "Market", Other: "Diğer" },
+  en: { Rent: "Rent", Utilities: "Utilities", Water: "Water", Heating: "Heating", Home: "Home", Workshop: "Workshop", Service: "Service", Groceries: "Groceries", Other: "Other" },
+  de: { Rent: "Miete", Utilities: "Strom", Water: "Wasser", Heating: "Heizung", Home: "Wohnen", Workshop: "Werkstatt", Service: "Dienstleistung", Groceries: "Lebensmittel", Other: "Sonstiges" },
+  fr: { Rent: "Loyer", Utilities: "Électricité", Water: "Eau", Heating: "Chauffage", Home: "Maison", Workshop: "Atelier", Service: "Service", Groceries: "Courses", Other: "Autre" },
+  es: { Rent: "Alquiler", Utilities: "Luz", Water: "Agua", Heating: "Calefacción", Home: "Casa", Workshop: "Taller", Service: "Servicio", Groceries: "Alimentación", Other: "Otros" },
+  ru: { Rent: "Аренда", Utilities: "Коммунальные", Water: "Вода", Heating: "Отопление", Home: "Дом", Workshop: "Мастерская", Service: "Услуги", Groceries: "Продукты", Other: "Прочее" },
+  ar: { Rent: "إيجار", Utilities: "كهرباء", Water: "ماء", Heating: "تدفئة", Home: "المنزل", Workshop: "الورشة", Service: "خدمات", Groceries: "بقالة", Other: "أخرى" },
 };
+
 export function catLabel(kategori: string, locale: LocaleCode): string {
-  if (locale === "tr") return KAT_TR[kategori] ?? kategori;
-  return kategori;
+  return KATETIK[locale]?.[kategori] ?? kategori;
 }
 
 export function t(locale: LocaleCode, key: string): string {

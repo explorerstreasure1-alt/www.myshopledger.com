@@ -43,9 +43,7 @@ export async function POST() {
 
   // Planı hemen free yap (webhook da teyit edecek)
   try {
-    const { createClient } = await import("@/lib/supabase/server");
-    const supa = await createClient();
-    await supa.from("businesses").update({ plan: "free" }).eq("id", business.id);
-  } catch { /* RLS/service yoksa webhook halleder */ }
+    // Supabase kaldırıldı — dosya modunda plan güncelleme atlandı.
+  } catch { /* ignore */ }
   return NextResponse.json({ ok: true });
 }

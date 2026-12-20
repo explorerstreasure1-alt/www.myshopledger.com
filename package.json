@@ -8,12 +8,11 @@
     "masaustu": "powershell -ExecutionPolicy Bypass -File ./masaustu-kur.ps1",
     "icon": "powershell -ExecutionPolicy Bypass -File ./scripts/icon-pro.ps1",
     "lint": "eslint .",
+    "test:sayi": "node scripts/test-sayi.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@lemonsqueezy/lemonsqueezy.js": "^4.0.0",
-    "@supabase/ssr": "^0.12.7",
-    "@supabase/supabase-js": "^2.117.3",
     "@vercel/blob": "^2.8.1",
     "docx": "^9.9.0",
     "dotenv": "17.3.1",
@@ -22,7 +21,10 @@
     "jspdf": "^4.2.1",
     "libphonenumber-js": "^1.13.15",
     "lucide-react": "^1.53.0",
+    "argon2": "^0.41.1",
+    "jose": "^5.9.6",
     "next": "16.2.6",
+    "nodemailer": "^6.10.0",
     "pg": "8.20.0",
     "qrcode": "^1.5.4",
     "react": "19.2.6",
@@ -30,6 +32,7 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.1.17",
+    "@types/nodemailer": "^6.4.17",
     "@types/node": "22.19.15",
     "@types/pg": "8.18.0",
     "@types/qrcode": "^1.5.6",

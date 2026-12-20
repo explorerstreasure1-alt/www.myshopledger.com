@@ -42,14 +42,14 @@ export function ProBanner({ gun, email }: { gun: number; email: string }) {
       <button
         onClick={() => void proOl()}
         disabled={busy}
-        className="ml-auto rounded-full bg-white px-4 py-1.5 text-xs font-bold text-teal-800 disabled:opacity-60"
+        className="ml-auto min-h-11 rounded-full bg-white px-4 py-2 text-xs font-bold text-teal-800 disabled:opacity-60 sm:min-h-0 sm:py-1.5"
       >
         {busy ? "…" : t("trial_btn")}
       </button>
       {hata ? <p className="w-full text-[11px] text-amber-200">{hata}</p> : null}
       <button
         onClick={() => setKapali(true)}
-        className="grid h-8 w-8 place-items-center rounded-full bg-white/15 text-xs hover:bg-white/25"
+        className="grid h-11 w-11 place-items-center rounded-full bg-white/15 text-xs hover:bg-white/25 sm:h-8 sm:w-8"
         aria-label="×"
       >
         <I name="close" size={12} />

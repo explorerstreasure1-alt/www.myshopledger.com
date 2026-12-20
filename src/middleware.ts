@@ -1,46 +1,25 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createServerClient } from "@supabase/ssr";
 
-function saasOn(): boolean {
-  return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY);
-}
-
+/**
+ * Hafif edge kontrolü: yalnızca oturum ÇEREZİNİN VARLIĞINA bakar (DB sorgusu edge'de çalışmaz).
+ * Asıl yetki doğrulaması sayfa/route'larda DB ile yapılır (src/app/app/page.tsx, src/app/admin/page.tsx,
+ * src/lib/auth/guard.ts). Buradaki kontrol, oturumu olmayanları hızlıca girişe yönlendirir.
+ *
+ * ÖNEMLİ: DATABASE_URL yapılandırılmamışsa (yerel masaüstü modu) kontrol ATLANIR —
+ * mevcut çalışan uygulama bozulmaz. Auth yalnızca Neon yapılandırıldığında devreye girer.
+ */
 export async function middleware(req: NextRequest) {
-  if (!saasOn()) return NextResponse.next();
+  if (!process.env.DATABASE_URL) return NextResponse.next();
 
-  const res = NextResponse.next();
-  const supa = createServerClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-    {
-      cookies: {
-        getAll: () => req.cookies.getAll(),
-        setAll: (list) => {
-          list.forEach(({ name, value, options }) => res.cookies.set(name, value, options));
-        },
-      },
-    },
-  );
-  const { data: { user } } = await supa.auth.getUser();
+  const hasSession = Boolean(req.cookies.get("tailor_session")?.value);
+  if (hasSession) return NextResponse.next();
 
-  const path = req.nextUrl.pathname;
-  const isApp = path === "/app" || path.startsWith("/app/");
-  const isAuth = path === "/giris" || path.startsWith("/giris");
-
-  if (isApp && !user) {
-    const url = req.nextUrl.clone();
-    url.pathname = "/giris";
-    url.searchParams.set("next", path);
-    return NextResponse.redirect(url);
-  }
-  if (isAuth && user) {
-    const url = req.nextUrl.clone();
-    url.pathname = "/app";
-    return NextResponse.redirect(url);
-  }
-  return res;
+  const { pathname } = req.nextUrl;
+  const loginUrl = new URL("/giris", req.url);
+  loginUrl.searchParams.set("next", pathname);
+  return NextResponse.redirect(loginUrl);
 }
 
 export const config = {
-  matcher: ["/app/:path*", "/giris"],
+  matcher: ["/app", "/app/:path*", "/admin", "/admin/:path*"],
 };

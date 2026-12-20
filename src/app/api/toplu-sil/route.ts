@@ -22,6 +22,10 @@ export async function POST(request: Request) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(baslangic) || !/^\d{4}-\d{2}-\d{2}$/.test(bitis)) {
     return NextResponse.json({ error: "invalid-range" }, { status: 400 });
   }
+  // FIX #27 (BUG-027): Validate that baslangic <= bitis — reversed range silently returns empty.
+  if (baslangic > bitis) {
+    return NextResponse.json({ error: "invalid-range" }, { status: 400 });
+  }
   const kayitlar = await db.listKayitlar();
   const hedef = kayitlar.filter(
     (k) => k.tarih >= baslangic && k.tarih <= bitis && (!kategori || k.kategori === kategori),

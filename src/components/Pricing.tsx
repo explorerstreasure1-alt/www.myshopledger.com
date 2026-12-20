@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
-import { createClient, supabaseConfigured } from "@/lib/supabase/client";
 import { I } from "./ui-icon";
 
 const LEMON_CHECKOUT_URL =
@@ -18,21 +17,10 @@ export function Pricing() {
     setBusy(true);
     setMsg(null);
     try {
-      // Önce API checkout (user_id işlenir → webhook Pro'yu doğru hesaba açar)
-      let email: string | undefined;
-      let userId: string | undefined;
-      if (supabaseConfigured()) {
-        try {
-          const supa = createClient();
-          const { data: { user } } = await supa.auth.getUser();
-          email = user?.email ?? undefined;
-          userId = user?.id;
-        } catch { /* misafir devam */ }
-      }
       const res = await fetch("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email, userId }),
+        body: JSON.stringify({}),
       });
       const json = (await res.json()) as { ok: boolean; url?: string };
       if (json.ok && json.url) {

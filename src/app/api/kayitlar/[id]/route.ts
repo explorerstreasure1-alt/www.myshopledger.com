@@ -10,13 +10,26 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
   const { id } = await params;
   const body = (await request.json()) as Record<string, unknown>;
   const patch: Partial<KayitGirdi> = {};
-  if (typeof body.tarih === "string") patch.tarih = body.tarih;
+  // FIX #26 (BUG-026): Validate date format before passing to patch — invalid dates were silently accepted.
+  if (typeof body.tarih === "string") {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(body.tarih)) {
+      return NextResponse.json({ error: "invalid-date" }, { status: 400 });
+    }
+    patch.tarih = body.tarih;
+  }
   if (typeof body.aciklama === "string") patch.aciklama = body.aciklama;
   if (typeof body.kategori === "string" && (KATEGORILER as readonly string[]).includes(body.kategori)) {
     patch.kategori = body.kategori as Kategori;
   }
-  if (body.gelir != null) patch.gelir = Number(body.gelir);
-  if (body.gider != null) patch.gider = Number(body.gider);
+  // FIX #5 (BUG-005): Clamp negatives to 0 at API boundary.
+  if (body.gelir != null) {
+    const v = Number(body.gelir);
+    patch.gelir = Number.isFinite(v) ? Math.max(0, v) : 0;
+  }
+  if (body.gider != null) {
+    const v = Number(body.gider);
+    patch.gider = Number.isFinite(v) ? Math.max(0, v) : 0;
+  }
   if (body.odemeTipi === "Kart" || body.odemeTipi === "Nakit" || body.odemeTipi === "Havale") patch.odemeTipi = body.odemeTipi;
   const kayit = await db.updateKayit(id, patch);
   if (!kayit) return NextResponse.json({ error: "Not found" }, { status: 404 });

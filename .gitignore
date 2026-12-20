@@ -1,10 +1,13 @@
 node_modules/
 .next/
-data/*.json
-data/yedekler/
+# Kullanıcı verisi ve yedekleri — ASLA commit edilmez
+data/
+data_yedek_0810/
 .env.local
 .env
 *.log
+# Derleme çıktısı (her makinede yeniden üretilir)
+tsconfig.tsbuildinfo
 
 # bozuk adli klasor (sonunda bosluk)
 data\ 

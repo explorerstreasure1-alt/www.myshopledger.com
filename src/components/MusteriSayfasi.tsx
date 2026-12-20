@@ -87,7 +87,7 @@ export function MusteriSayfasi() {
         onClick={(e) => { e.stopPropagation(); void gozDegis(id); }}
         title={on ? t("mus_hide") : t("mus_show")}
         aria-label={on ? t("mus_hide") : t("mus_show")}
-        className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-white text-[12px] ring-1 ring-slate-300 hover:bg-slate-100"
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white text-[12px] ring-1 ring-slate-300 hover:bg-slate-100 sm:h-6 sm:w-6"
       >
         {on ? "🙈" : "👁"}
       </button>
@@ -308,8 +308,8 @@ export function MusteriSayfasi() {
   ];
 
   return (
-    <div className="desk-app min-h-screen">
-      <div className="mx-auto flex min-h-screen max-w-[1600px] flex-col px-3 py-3 md:px-5 md:py-4">
+    <div className="desk-app min-h-dvh">
+      <div className="mx-auto flex min-h-dvh max-w-[1600px] flex-col px-3 py-3 md:px-5 md:py-4">
         <div className="mb-2">
           <GlobalBar />
         </div>
@@ -375,7 +375,7 @@ export function MusteriSayfasi() {
           <button
             type="button"
             onClick={() => setCopte((v) => !v)}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold ${copte ? "bg-rose-700 text-white" : "bg-white/10 text-amber-50"}`}
+            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold min-h-11 sm:min-h-0 ${copte ? "bg-rose-700 text-white" : "bg-white/10 text-amber-50"}`}
             title={t("mus_deleted")}
           >
             <I name="delete" size={13} />
@@ -385,7 +385,7 @@ export function MusteriSayfasi() {
             onClick={() => {
               window.location.href = `/api/export-musteriler?locale=${locale}&currency=${currency}`;
             }}
-            className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-white/10 text-amber-50 hover:bg-white/20"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-white/10 text-amber-50 hover:bg-white/20 sm:h-8 sm:w-8"
             title={t("excel")}
           >
             <I name="excel" size={14} />
@@ -408,7 +408,7 @@ export function MusteriSayfasi() {
                 <span className="text-right">{t("cm_toplam")}</span>
                 <span className="text-right">{t("cm_islem")}</span>
               </div>
-              <div className="mt-1 max-h-[62vh] space-y-1.5 overflow-y-auto scroll-thin pr-1">
+              <div className="mt-1 max-h-[62dvh] space-y-1.5 overflow-y-auto scroll-thin pr-1">
                 {suzulmus.map((m, i) => (
                   <div key={m.id}>
                     <div
@@ -471,13 +471,13 @@ export function MusteriSayfasi() {
 
           <aside className="no-print min-w-0 rounded-[28px] bg-black/25 p-4 text-amber-50 backdrop-blur-md">
             <p className="font-hand flex items-center gap-2 text-2xl leading-none text-teal-100"><I name="cart" size={22} />{t("cm_islemler")}</p>
-            <div className="mt-2 flex gap-1.5 text-xs">
+            <div className="mt-2 flex flex-wrap gap-1.5 text-xs">
               <span className="rounded-full bg-white/10 px-2.5 py-1">{t("cm_tumu")} ({aktif.length})</span>
               <span className="rounded-full bg-white/10 px-2.5 py-1">{t("cm_islemde")} ({islemde.length})</span>
               <span className="rounded-full bg-white/10 px-2.5 py-1">{t("cm_hazirUst")} ({hazirlar.length})</span>
             </div>
             <p className="mb-1 mt-3 text-xs font-bold uppercase tracking-wider text-amber-200/70">{t("cm_islemde")} ({islemde.length})</p>
-            <div className="max-h-[30vh] space-y-1.5 overflow-y-auto scroll-thin pr-1">
+            <div className="max-h-[30dvh] space-y-1.5 overflow-y-auto scroll-thin pr-1">
               {islemde.map((a) => (
                 <div key={a.id} className="rounded-xl bg-white/5 px-2.5 py-2 ring-1 ring-white/10">
                   <p className="truncate text-sm font-semibold">{maskAd(a.ad)} {maskSoyad(a.soyad)}</p>
@@ -497,7 +497,7 @@ export function MusteriSayfasi() {
               {!islemde.length ? <p className="text-xs text-amber-100/50">—</p> : null}
             </div>
             <p className="mb-1 mt-3 text-xs font-bold uppercase tracking-wider text-amber-200/70">{t("cm_hazirUst")} ({hazirlar.length})</p>
-            <div className="max-h-[30vh] space-y-1.5 overflow-y-auto scroll-thin pr-1">
+            <div className="max-h-[30dvh] space-y-1.5 overflow-y-auto scroll-thin pr-1">
               {hazirlar.map((a) => (
                 <div key={a.id} className="rounded-xl bg-white/5 px-2.5 py-2 ring-1 ring-white/10">
                   <p className="truncate text-sm font-semibold">{maskAd(a.ad)} {maskSoyad(a.soyad)}</p>
@@ -561,7 +561,7 @@ export function MusteriSayfasi() {
         : t("mus_yorum");
     const waNeden = !telTam ? t("mus_eyeFirst") : `${t("mus_waSend")} · ${t("mus_waAlindi")}`;
     return (
-      <span className="flex max-w-[190px] shrink-0 flex-wrap items-center justify-end gap-1" onClick={(e) => e.stopPropagation()}>
+      <span className="flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1 lg:max-w-[190px]" onClick={(e) => e.stopPropagation()}>
         <button type="button" onClick={() => void etiketAcListe(m.id)} className="grid place-items-center rounded-lg border border-slate-300 bg-white p-2.5 text-slate-600 hover:bg-slate-100" title={t("etiket_print")}>
           <I name="print" size={13} />
         </button>
@@ -814,19 +814,19 @@ function MusteriDetay({ id, wa, locale, onKapat, duzenleAc }: {
   if (!musteri) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-black/55 p-3">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-black/55 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
       <div className="scroll-thin my-4 max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-2xl bg-[#fafafa] text-slate-900 shadow-2xl">
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-5 py-3">
-          <button type="button" onClick={onKapat} className="grid h-8 w-8 place-items-center rounded-full bg-slate-200 text-lg hover:bg-slate-300" title={t("mus_back")}>
+          <button type="button" onClick={onKapat} className="grid h-11 w-11 place-items-center rounded-full bg-slate-200 text-lg hover:bg-slate-300 sm:h-8 sm:w-8" title={t("mus_back")}>
             ‹
           </button>
           <p className="font-hand mr-auto inline-flex items-center gap-2 text-3xl leading-none">
             <I name="scissors" size={24} /> {musteri.ad} {musteri.soyad}
           </p>
-          <button type="button" onClick={() => setDuzenle((v) => !v)} className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold ring-1 ring-slate-200">
+          <button type="button" onClick={() => setDuzenle((v) => !v)} className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold ring-1 ring-slate-200 min-h-11 sm:min-h-0">
             {t("cm_duzenle")}
           </button>
-          <button type="button" onClick={onKapat} className="rounded-lg px-3 py-1.5 text-sm text-slate-600">
+          <button type="button" onClick={onKapat} className="rounded-lg px-3 py-1.5 text-sm text-slate-600 min-h-11 sm:min-h-0">
             {t("mus_close")}
           </button>
         </div>
@@ -884,7 +884,7 @@ function MusteriDetay({ id, wa, locale, onKapat, duzenleAc }: {
           <div className="grid grid-cols-2 gap-2 rounded-2xl bg-white/70 p-3 ring-1 ring-slate-200 min-[480px]:grid-cols-[1fr_110px_130px_auto]">
             <input value={zHizmet} onChange={(e) => setZHizmet(e.target.value)} placeholder={t("mus_service")} className="min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm outline-none" />
             <input value={zTutar} onChange={(e) => setZTutar(e.target.value)} placeholder={t("mus_price")} inputMode="decimal" className="min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm outline-none" />
-            <input type="date" value={zTarih} onChange={(e) => setZTarih(e.target.value)} className="min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm outline-none" />
+            <input type="date" value={zTarih} onChange={(e) => setZTarih(e.target.value)} className="w-full min-w-0 rounded-lg border border-slate-200 bg-white px-2 py-2 text-sm outline-none" />
             <button type="button" disabled={mesgul} onClick={() => void ziyaretEkle()} className="rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
               {t("mus_add")}
             </button>
@@ -896,7 +896,7 @@ function MusteriDetay({ id, wa, locale, onKapat, duzenleAc }: {
                 <div key={z.id} className="grid grid-cols-2 gap-2 rounded-xl bg-violet-50/70 px-3 py-2 ring-1 ring-violet-300 min-[480px]:grid-cols-[1fr_110px_130px_auto]">
                   <input value={dzHizmet} onChange={(e) => setDzHizmet(e.target.value)} placeholder={t("mus_service")} className="min-w-0 rounded-lg border border-violet-200 bg-white px-2 py-2 text-sm outline-none" />
                   <input value={dzTutar} onChange={(e) => setDzTutar(e.target.value)} placeholder={t("mus_price")} inputMode="decimal" className="min-w-0 rounded-lg border border-violet-200 bg-white px-2 py-2 text-sm outline-none" />
-                  <input type="date" value={dzTarih} onChange={(e) => setDzTarih(e.target.value)} className="min-w-0 rounded-lg border border-violet-200 bg-white px-2 py-2 text-sm outline-none" />
+                  <input type="date" value={dzTarih} onChange={(e) => setDzTarih(e.target.value)} className="w-full min-w-0 rounded-lg border border-violet-200 bg-white px-2 py-2 text-sm outline-none" />
                   <div className="col-span-2 flex gap-2 min-[480px]:col-span-1">
                     <button type="button" disabled={mesgul} onClick={() => void ziyaretDuzenleKaydet()} className="flex-1 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50">
                       {t("cm_kaydet")}
@@ -969,7 +969,7 @@ function MusteriDetay({ id, wa, locale, onKapat, duzenleAc }: {
                   {t("mus_delete")}
                 </button>
               ) : (
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="text-sm text-slate-600">{t("mus_confirmDelete")}</span>
                   <button
                     type="button"

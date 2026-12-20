@@ -161,7 +161,10 @@ async function readJson<T>(name: string, fallback: T): Promise<T> {
   try {
     const raw = await fs.readFile(path.join(dataDir(), name), "utf-8");
     return JSON.parse(raw) as T;
-  } catch {
+  } catch (err) {
+    // FIX #30: Log corrupted JSON instead of silently returning fallback — silent fallback
+    // masks data loss (corrupted file replaced with seed/default data).
+    console.warn(`[hafiza] Bozuk JSON dosyası ${name}, fallback kullanılıyor:`, (err as Error)?.message);
     return fallback;
   }
 }
@@ -345,7 +348,9 @@ export async function fileGetAll(): Promise<{ kayitlar: Kayit[]; ayarlar: Ayarla
     ]);
   }
   const sirali = [...kayitlar].sort((a, b) => a.tarih.localeCompare(b.tarih));
-  // Sohbet hafızası: son 200 mesaj korunur (önceden 80 idi)
+  // Sohbet hafızası: dosyada son 500 mesaj korunur (fileSaveMesajlar/fileSaveAll mirror),
+  // ama okumada son 200 döndürülür (UI performansı). 201-500 arası mesajlar diskte
+  // durur ve yedeklere dahil olur, sadece fileGetAll ile okunmaz.
   const sonMesajlar = mesajlar.slice(-200);
   return { kayitlar: sirali, ayarlar, mesajlar: sonMesajlar };
 }

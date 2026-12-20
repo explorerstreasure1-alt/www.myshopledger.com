@@ -1,4 +1,5 @@
 ﻿import {
+  boolean,
   date,
   integer,
   numeric,
@@ -68,4 +69,122 @@ export const ziyaretler = pgTable("ziyaretler", {
   durum: varchar("durum", { length: 20 }).notNull().default("hazirlaniyor"),
   odenen: numeric("odenen", { precision: 14, scale: 2 }),
   olusturmaZamani: timestamp("olusturma_zamani", { mode: "date" }).notNull(),
+});
+
+// ============================================================
+// KULLANICI KİMLİK DOĞRULAMA TABLOLARI (Neon PostgreSQL)
+// Supabase kullanılmıyor — kendi auth altyapısı.
+// ============================================================
+
+export const users = pgTable("users", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  ad: text("ad").notNull(),
+  soyad: text("soyad").notNull(),
+  telefon: text("telefon").notNull().default(""),
+  email: text("email").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+  gizliNesne: text("gizli_nesne").notNull().default(""),
+  anneAdiSonIki: text("anne_adi_son_iki").notNull().default(""),
+  telefonSonDort: text("telefon_son_dort").notNull().default(""),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  /** Sunucu tarafı rol kontrolü: "user" | "admin". Yönetici yetkisi hem bu alandan hem ADMIN_EMAIL'den doğrulanır. */
+  role: varchar("role", { length: 20 }).notNull().default("user"),
+  plan: varchar("plan", { length: 20 }).notNull().default("free"),
+  status: varchar("status", { length: 20 }).notNull().default("active"),
+  lockedUntil: timestamp("locked_until", { mode: "date" }),
+  failedLoginAttempts: integer("failed_login_attempts").notNull().default(0),
+  lastLoginAt: timestamp("last_login_at", { mode: "date" }),
+  createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
+});
+
+export const userSessions = pgTable("user_sessions", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  token: text("token").notNull().unique(),
+  expiresAt: timestamp("expires_at", { mode: "date" }).notNull(),
+  createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  userAgent: text("user_agent").notNull().default(""),
+  ipAddress: text("ip_address").notNull().default(""),
+});
+
+export const emailVerifications = pgTable("email_verifications", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  token: text("token").notNull().unique(),
+  expiresAt: timestamp("expires_at", { mode: "date" }).notNull(),
+  createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  verifiedAt: timestamp("verified_at", { mode: "date" }),
+});
+
+export const recoveryPins = pgTable("recovery_pins", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  pinHash: text("pin_hash").notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  lockedUntil: timestamp("locked_until", { mode: "date" }),
+  createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { mode: "date" }).notNull().defaultNow(),
+});
+
+export const passwordResetTokens = pgTable("password_reset_tokens", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  token: text("token").notNull().unique(),
+  expiresAt: timestamp("expires_at", { mode: "date" }).notNull(),
+  used: boolean("used").notNull().default(false),
+  createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+  /** Yönetici kurtarma kodundan türediyse ilgili admin_recovery_tokens satırı (şifre kaydedilince kod tüketilir). */
+  sourceAdminRecoveryTokenId: uuid("source_admin_recovery_token_id"),
+});
+
+export const adminRecoveryTokens = pgTable("admin_recovery_tokens", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  token: text("token").notNull().unique(),
+  expiresAt: timestamp("expires_at", { mode: "date" }).notNull(),
+  used: boolean("used").notNull().default(false),
+  createdByAdmin: boolean("created_by_admin").notNull().default(false),
+  createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+});
+
+export const loginAttempts = pgTable("login_attempts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  email: text("email").notNull(),
+  ipAddress: text("ip_address").notNull().default(""),
+  userAgent: text("user_agent").notNull().default(""),
+  success: boolean("success").notNull(),
+  reason: text("reason").notNull().default(""),
+  createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
+});
+
+export const accountLockouts = pgTable("account_lockouts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  reason: text("reason").notNull(),
+  lockedAt: timestamp("locked_at", { mode: "date" }).notNull().defaultNow(),
+  lockedUntil: timestamp("locked_until", { mode: "date" }).notNull(),
+  unlockedAt: timestamp("unlocked_at", { mode: "date" }),
+  unlockedByAdmin: boolean("unlocked_by_admin").notNull().default(false),
+});
+
+export const securityAuditLogs = pgTable("security_audit_logs", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+  action: text("action").notNull(),
+  details: text("details").notNull().default(""),
+  ipAddress: text("ip_address").notNull().default(""),
+  createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
 });

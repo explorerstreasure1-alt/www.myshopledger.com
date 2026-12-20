@@ -74,7 +74,7 @@ export function KlavuzPaneli() {
                 href="https://wa.me/905522678192"
                 target="_blank"
                 rel="noreferrer"
-                className="flex items-center gap-2 rounded-xl bg-white/5 px-2.5 py-1.5 ring-1 ring-white/10"
+                className="flex min-h-11 items-center gap-2 rounded-xl bg-white/5 px-2.5 py-1.5 ring-1 ring-white/10"
               >
                 <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-teal-300/15 text-teal-200">
                   <I name="phone" size={15} />
@@ -83,7 +83,7 @@ export function KlavuzPaneli() {
               </a>
               <a
                 href="mailto:tanergulbass1@gmail.com"
-                className="flex items-center gap-2 rounded-xl bg-white/5 px-2.5 py-1.5 ring-1 ring-white/10"
+                className="flex min-h-11 items-center gap-2 rounded-xl bg-white/5 px-2.5 py-1.5 ring-1 ring-white/10"
               >
                 <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-teal-300/15 text-teal-200">
                   <I name="send" size={15} />
@@ -92,7 +92,7 @@ export function KlavuzPaneli() {
               </a>
               <a
                 href="mailto:aryaterzim@gmail.com"
-                className="flex items-center gap-2 rounded-xl bg-white/5 px-2.5 py-1.5 ring-1 ring-white/10"
+                className="flex min-h-11 items-center gap-2 rounded-xl bg-white/5 px-2.5 py-1.5 ring-1 ring-white/10"
               >
                 <span className="mt-0.5 grid h-7 w-7 shrink-0 place-items-center rounded-lg bg-teal-300/15 text-teal-200">
                   <I name="send" size={15} />
@@ -107,7 +107,7 @@ export function KlavuzPaneli() {
       <div className="flex items-center justify-center gap-2 border-t border-white/10 px-4 py-3">
         <button
           onClick={() => setSayfa((s) => (s + SAYFA_SAYISI - 1) % SAYFA_SAYISI)}
-          className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-sm hover:bg-white/20"
+          className="grid h-11 w-11 place-items-center rounded-full bg-white/10 text-sm hover:bg-white/20 sm:h-9 sm:w-9"
           aria-label="←"
         >
           ‹
@@ -117,14 +117,14 @@ export function KlavuzPaneli() {
             key={i}
             onClick={() => setSayfa(i)}
             aria-label={`${i + 1}`}
-            className={`h-2.5 rounded-full transition-all ${
-              i === sayfa ? "w-6 bg-teal-300" : "w-2.5 bg-white/30 hover:bg-white/50"
-            }`}
-          />
+            className={`grid h-11 place-items-center transition-all sm:h-6 ${i === sayfa ? "w-10 bg-teal-300" : "w-6 bg-white/30 hover:bg-white/50"}`}
+          >
+            <span className="h-2.5 w-2.5 rounded-full bg-transparent" />
+          </button>
         ))}
         <button
           onClick={() => setSayfa((s) => (s + 1) % SAYFA_SAYISI)}
-          className="grid h-9 w-9 place-items-center rounded-full bg-white/10 text-sm hover:bg-white/20"
+          className="grid h-11 w-11 place-items-center rounded-full bg-white/10 text-sm hover:bg-white/20 sm:h-9 sm:w-9"
           aria-label="→"
         >
           ›

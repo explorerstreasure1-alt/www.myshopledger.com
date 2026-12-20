@@ -101,7 +101,7 @@ export function TakvimPanel({ open, kayitlar, year, month, onClose, onPickDate, 
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-black/55 p-3">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/55 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
       <div className="my-4 w-full max-w-3xl rounded-2xl bg-[#fafafa] text-slate-900 shadow-2xl">
         <div className="flex flex-wrap items-center gap-2 border-b border-slate-200 px-5 py-3">
           <div className="mr-auto">

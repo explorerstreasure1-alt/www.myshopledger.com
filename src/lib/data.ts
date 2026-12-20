@@ -1,4 +1,4 @@
-﻿import { desc, eq } from "drizzle-orm";
+﻿import { desc, eq, ne } from "drizzle-orm";
 import { promises as nodeFs } from "node:fs";
 import path from "node:path";
 import { db, hasDatabase, pool } from "@/db";
@@ -259,8 +259,9 @@ export async function createKayit(input: KayitGirdi): Promise<Kayit> {
       };
       await db!.insert(kayitlar).values(row);
       const kayit = mapKayit({ ...row, gelir: row.gelir, gider: row.gider, kasaEtkisi: row.kasaEtkisi });
-      // Ayna
-      void listKayitlar().catch(() => undefined);
+      // FIX #35: Removed void listKayitlar() fire-and-forget — caused O(n) write amplification per insert
+      // (re-reads ALL records and writes ALL to file). File store is eventually consistent via
+      // getInitData() → mirrorToFile().
       return kayit;
     },
     async () => {
@@ -309,7 +310,7 @@ export async function updateKayit(id: string, patch: Partial<KayitGirdi>): Promi
           kasaEtkisi: kasaEtkisi.toFixed(2),
         })
         .where(eq(kayitlar.id, id));
-      void listKayitlar().catch(() => undefined);
+      // FIX #36: Removed void listKayitlar() fire-and-forget — O(n) write amplification per update.
       return { ...current, ...next, kasaEtkisi };
     },
     async () => {
@@ -325,7 +326,7 @@ export async function updateKayit(id: string, patch: Partial<KayitGirdi>): Promi
         gelir: patch.gelir != null ? round2(Math.max(0, patch.gelir)) : current.gelir,
         gider: patch.gider != null ? round2(Math.max(0, patch.gider)) : current.gider,
         odemeTipi: patch.odemeTipi ?? current.odemeTipi,
-        kasaEtkisi: 0,
+        kasaEtkisi: round2(current.gelir - current.gider), // FIX #17: Removed redundant kasaEtkisi: 0 then overwrite; initialize with current value
       };
       next.kasaEtkisi = round2(next.gelir - next.gider);
       const yeni = [...list];
@@ -342,7 +343,7 @@ export async function deleteKayit(id: string): Promise<boolean> {
       const currentRows = await db!.select().from(kayitlar).where(eq(kayitlar.id, id)).limit(1);
       if (currentRows.length === 0) return false;
       await db!.delete(kayitlar).where(eq(kayitlar.id, id));
-      void listKayitlar().catch(() => undefined);
+      // FIX #36: Removed void listKayitlar() fire-and-forget — O(n) write amplification per delete.
       return true;
     },
     async () => {
@@ -480,13 +481,17 @@ export async function temizleSohbet(locale = "en"): Promise<SohbetMesaji[]> {
   };
   return withDb(
     async () => {
-      await db!.delete(sohbetMesajlari);
+      // FIX #18: Insert welcome message FIRST, then delete old messages — prevents data loss if insert fails (we never delete) or if delete fails (welcome message preserved).
       await db!.insert(sohbetMesajlari).values({
         id: selam.id,
         rol: selam.rol,
         icerik: selam.icerik,
         olusturmaZamani: new Date(selam.olusturmaZamani),
       });
+      // FIX #19: Delete all messages EXCEPT the welcome message we just inserted.
+      // Using ne() (not-equal) so we never lose the welcome message; if delete fails,
+      // old messages remain alongside the welcome one — no data loss.
+      await db!.delete(sohbetMesajlari).where(ne(sohbetMesajlari.id, selam.id));
       void fileSaveMesajlar([selam]).catch(() => undefined);
       return [selam];
     },
@@ -532,8 +537,16 @@ export async function sifirlaTumu(): Promise<InitData> {
   };
   return withDb(
     async () => {
+      // FIX #20: Insert welcome message first, then delete all others — prevents data loss if operations fail mid-way
+      await db!.insert(sohbetMesajlari).values({
+        id: selam.id,
+        rol: selam.rol,
+        icerik: selam.icerik,
+        olusturmaZamani: new Date(selam.olusturmaZamani),
+      });
       await db!.delete(kayitlar);
-      await db!.delete(sohbetMesajlari);
+      // FIX #20: Delete all messages EXCEPT the welcome message we just inserted — no data loss if delete fails.
+      await db!.delete(sohbetMesajlari).where(ne(sohbetMesajlari.id, selam.id));
       await db!
         .update(ayarlar)
         .set({
@@ -546,12 +559,6 @@ export async function sifirlaTumu(): Promise<InitData> {
           acilisBakiyesi: "0.00",
         })
         .where(eq(ayarlar.id, 1));
-      await db!.insert(sohbetMesajlari).values({
-        id: selam.id,
-        rol: selam.rol,
-        icerik: selam.icerik,
-        olusturmaZamani: new Date(selam.olusturmaZamani),
-      });
       const data: InitData = { kayitlar: [], ayarlar: sifirAyar, mesajlar: [selam] };
       void mirrorToFile([], sifirAyar, [selam]);
       return data;
@@ -703,25 +710,20 @@ function mapMusteri(row: typeof musteriler.$inferSelect, tumZiyaretler: Ziyaret[
   };
 }
 
-let ayarTabloHazir = false;
-
 /** Mevcut yerel ayarlar tablosuna WA alanlarını idempotent ekle. */
 async function ensureAyarlarWa(): Promise<void> {
-  if (ayarTabloHazir || !hasDatabase || !pool) return;
+  if (!hasDatabase || !pool) return;
   await pool.query(`
     alter table ayarlar add column if not exists whatsapp_isletme varchar(30) not null default '';
     alter table ayarlar add column if not exists wa_sablon_alindi text not null default '';
     alter table ayarlar add column if not exists wa_sablon_hazir text not null default '';
     alter table ayarlar add column if not exists google_yorum_link text not null default '';
   `);
-  ayarTabloHazir = true;
 }
-
-let musteriTabloHazir = false;
 
 /** Yerel Postgres'te müşteri tablolarını idempotent kur (drizzle-kit gerektirmez). */
 async function ensureMusteriTables(): Promise<void> {
-  if (musteriTabloHazir || !hasDatabase || !pool) return;
+  if (!hasDatabase || !pool) return;
   await pool.query(`
     create table if not exists musteriler (
       id uuid primary key,
@@ -748,7 +750,6 @@ async function ensureMusteriTables(): Promise<void> {
     create index if not exists musteriler_telefon_idx on musteriler (telefon);
     create index if not exists ziyaretler_musteri_idx on ziyaretler (musteri_id);
   `);
-  musteriTabloHazir = true;
 }
 
 type MusteriDosya = { musteriler: Musteri[]; ziyaretler: Ziyaret[] };
@@ -881,7 +882,8 @@ export async function updateMusteri(id: string, patch: Partial<MusteriGirdi>): P
       if (patch.telefon !== undefined) m.telefon = kisa(patch.telefon, 30);
       if (patch.not !== undefined) m.not = kisa(patch.not, 500);
       await musteriDosyaYaz(d);
-      return getMusteri(id).then((g) => (g ? { ...g, ziyaretler: undefined as never } as Musteri : null));
+      // FIX #21: Return full Musteri with ziyaretler populated instead of undefined hack
+      return getMusteri(id).then((g) => g ?? null);
     },
   );
 }
@@ -1079,7 +1081,7 @@ export async function hizliMusteriEkle(input: MusteriGirdi & { hizmet?: string; 
     ziyaret = await addZiyaret({ musteriId: musteri.id, hizmet: kisa(input.hizmet, 80), tutar: Number(input.tutar) || 0, tarih: input.tarih || toISODate(), not: "" });
   }
   const guncel = await getMusteri(musteri.id);
-  return { musteri: guncel ? { ...guncel, ziyaretler: undefined as never } as Musteri : musteri, ziyaret, eslesti };
+  return { musteri: guncel ?? musteri, ziyaret, eslesti }; // FIX #22: Return full Musteri with ziyaretler populated from getMusteri instead of undefined hack
 }
 
 /** Teslim edilmemiş tüm ziyaretler + müşteri kimliği (işlemler paneli için). */
@@ -1115,4 +1117,3 @@ export async function listAktifZiyaretler(): Promise<AktifZiyaret[]> {
     },
   );
 }
-

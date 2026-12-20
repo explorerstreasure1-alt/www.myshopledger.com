@@ -20,12 +20,18 @@ export async function POST(request: Request) {
   const kategori = (KATEGORILER as readonly string[]).includes(kategoriRaw)
     ? (kategoriRaw as Kategori)
     : ((KATEGORI_ESKI[kategoriRaw] ?? "Other") as Kategori);
+  // FIX #5 (BUG-005): Clamp negatives to 0 at API boundary instead of passing raw Number() through.
+  // createKayit clamps downstream, but API should reject invalid input early.
+  const gelirRaw = Number(body.gelir);
+  const giderRaw = Number(body.gider);
+  const gelir = Number.isFinite(gelirRaw) ? Math.max(0, gelirRaw) : 0;
+  const gider = Number.isFinite(giderRaw) ? Math.max(0, giderRaw) : 0;
   const kayit = await db.createKayit({
     tarih: String(body.tarih || toISODate()),
     aciklama: String(body.aciklama || ""),
     kategori,
-    gelir: Number(body.gelir || 0),
-    gider: Number(body.gider || 0),
+    gelir,
+    gider,
     odemeTipi: body.odemeTipi === "Kart" ? "Kart" : body.odemeTipi === "Havale" ? "Havale" : ("Nakit" as OdemeTipi),
   });
   return NextResponse.json({ kayit });

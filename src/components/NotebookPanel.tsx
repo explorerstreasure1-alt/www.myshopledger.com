@@ -5,7 +5,7 @@ import type { Ayarlar, Kayit, KayitGirdi, Kategori } from "@/lib/types";
 import { KATEGORILER } from "@/lib/types";
 import { useT, catLabel } from "@/lib/i18n";
 import { I, type IconName } from "./ui-icon";
-import { formatMoneyLocale, formatMoneySignedLocale, formatDate, toISODate } from "@/lib/format";
+import { formatMoneyLocale, formatMoneySignedLocale, formatDate, toISODate, parseSayi } from "@/lib/format";
 
 type Props = {
   kayitlar: Kayit[];
@@ -169,7 +169,7 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
           <span />
         </div>
 
-        <div className="mt-1 max-h-[58vh] space-y-3 overflow-y-auto scroll-thin pr-1">
+        <div className="mt-1 max-h-[58dvh] space-y-3 overflow-y-auto scroll-thin pr-1">
           {gunluk.map(([tarih, list]) => {
             const gelir = list.reduce((s, k) => s + k.gelir, 0);
             const gider = list.reduce((s, k) => s + k.gider, 0);
@@ -200,14 +200,33 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
                   ) : (
                     <article
                       key={k.id}
-                      className="notebook-row grid grid-cols-1 items-center gap-x-2 gap-y-1 border-b border-transparent px-1 py-2 sm:py-1 text-sm min-[480px]:grid-cols-2 xl:grid-cols-[148px_minmax(0,1fr)_118px_100px_100px_110px_110px_52px]"
+                      className="notebook-row grid grid-cols-1 items-center gap-x-2 gap-y-1 border-b border-transparent px-1 py-2.5 sm:py-1 text-sm min-[480px]:grid-cols-2 xl:grid-cols-[148px_minmax(0,1fr)_118px_100px_100px_110px_110px_52px]"
                     >
-                      <span className="font-book text-[13px] text-slate-600 min-[480px]:col-span-2 xl:col-span-1">{fd(k.tarih)}</span>
+                      <span className="flex items-center justify-between gap-2 font-book text-[13px] text-slate-600 min-[480px]:col-span-2 min-[480px]:block xl:col-span-1 xl:block">
+                        <span>{fd(k.tarih)}</span>
+                        {/* Mobilde para satırı tek satırda, etiketli */}
+                        <span className="flex items-center gap-2 tabular-nums min-[480px]:hidden">
+                          {k.gelir ? <span className="font-semibold text-emerald-800">+{fm(k.gelir, false)}</span> : null}
+                          {k.gider ? <span className="font-semibold text-rose-800">−{fm(k.gider, false)}</span> : null}
+                        </span>
+                      </span>
                       <span className="font-book break-words text-[15px] text-[var(--ink)] min-[480px]:col-span-2 xl:col-span-1 min-w-0">{k.aciklama}</span>
-                      <span className="w-fit max-w-full truncate rounded-full bg-white/50 px-2 py-0.5 text-[11px]">{catLabel(k.kategori, locale)}</span>
-                      <span className="text-right tabular-nums text-emerald-800">{k.gelir ? fm(k.gelir, false) : ""}</span>
-                      <span className="text-right tabular-nums text-rose-800">{k.gider ? fm(k.gider, false) : ""}</span>
-                      <span className="min-w-0">
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <span className="w-fit max-w-full truncate rounded-full bg-white/50 px-2 py-0.5 text-[11px]">{catLabel(k.kategori, locale)}</span>
+                        <span
+                          className={`chip inline-flex max-w-full items-center gap-1 truncate whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] min-[480px]:hidden ${k.odemeTipi === "Nakit" ? "active-nakit" : k.odemeTipi === "Havale" ? "active-havale" : "active-kart"}`}
+                          title={k.odemeTipi === "Nakit" ? t("pay_cash") : k.odemeTipi === "Havale" ? t("pay_transfer") : t("pay_card")}
+                        >
+                          <I
+                            name={k.odemeTipi === "Nakit" ? "cash" : k.odemeTipi === "Havale" ? "transfer" : "card"}
+                            size={14}
+                            className={k.odemeTipi === "Nakit" ? "text-blue-700" : k.odemeTipi === "Havale" ? "text-green-700" : "text-slate-600"}
+                          />
+                        </span>
+                      </span>
+                      <span className="hidden text-right tabular-nums text-emerald-800 min-[480px]:block">{k.gelir ? fm(k.gelir, false) : ""}</span>
+                      <span className="hidden text-right tabular-nums text-rose-800 min-[480px]:block">{k.gider ? fm(k.gider, false) : ""}</span>
+                      <span className="hidden min-w-0 min-[480px]:block">
                         <span
                           className={`chip inline-flex max-w-full items-center gap-1 truncate whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] ${k.odemeTipi === "Nakit" ? "active-nakit" : k.odemeTipi === "Havale" ? "active-havale" : "active-kart"}`}
                           title={k.odemeTipi === "Nakit" ? t("pay_cash") : k.odemeTipi === "Havale" ? t("pay_transfer") : t("pay_card")}
@@ -219,10 +238,10 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
                           />
                         </span>
                       </span>
-                      <span className="text-right tabular-nums text-[var(--ink-soft)]">{fms(k.kasaEtkisi)}</span>
+                      <span className="hidden text-right tabular-nums text-[var(--ink-soft)] min-[480px]:block">{fms(k.kasaEtkisi)}</span>
                       <span className="flex justify-end gap-1">
                         <button
-                          className="rounded-lg p-2 text-xs hover:bg-white/40"
+                          className="dokunma grid min-w-11 place-items-center rounded-lg text-xs hover:bg-white/40"
                           onClick={() => {
                             setEditing(k.id);
                             setEditDraft({
@@ -235,17 +254,17 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
                             });
                           }}
                           title={t("edit")}
-                          aria-label={`${k.aciklama}`}
+                          aria-label={`${t("edit")} — ${k.aciklama}`}
                         >
-                          <I name="edit" size={14} />
+                          <I name="edit" size={16} />
                         </button>
                         <button
-                          className="rounded-lg p-2 text-xs hover:bg-white/40"
+                          className="dokunma grid min-w-11 place-items-center rounded-lg text-xs hover:bg-white/40"
                           onClick={() => setConfirmId(k.id)}
                           title={t("delete")}
-                          aria-label={`${k.aciklama}`}
+                          aria-label={`${t("delete")} — ${k.aciklama}`}
                         >
-                          <I name="delete" size={14} />
+                          <I name="delete" size={16} />
                         </button>
                       </span>
                     </article>
@@ -279,11 +298,11 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
       </div>
 
       {confirmId ? (
-        <div className="absolute inset-0 z-10 grid place-items-center overflow-y-auto bg-[#f5f5f4]/80 p-4">
+        <div className="absolute inset-0 z-10 grid place-items-center overflow-y-auto overscroll-contain bg-[#f5f5f4]/80 p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
           <div className="my-auto w-full max-w-sm rounded-2xl bg-white p-5 shadow-xl">
             <p className="font-hand text-2xl">{t("confirm_delete")}</p>
             <div className="mt-4 flex justify-end gap-2">
-              <button onClick={() => setConfirmId(null)} className="rounded-lg px-3 py-1.5 text-sm">
+              <button onClick={() => setConfirmId(null)} className="min-h-11 rounded-lg px-3 py-1.5 text-sm sm:min-h-0">
                 {t("cancel")}
               </button>
               <button
@@ -291,7 +310,7 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
                   await onDelete(confirmId);
                   setConfirmId(null);
                 }}
-                className="rounded-lg bg-rose-700 px-3 py-1.5 text-sm text-white"
+                className="min-h-11 rounded-lg bg-rose-700 px-3 py-1.5 text-sm text-white sm:min-h-0"
               >
                 {t("yes_delete")}
               </button>
@@ -300,6 +319,50 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
         </div>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * Çok dilli tutar girişi.
+ * type="number" yerine text + inputMode: Arap rakamları (٤٥٠) ve Fars rakamları (۴۵۰)
+ * type="number" tarafından sessizce reddedilir, üstelik Number() onları NaN yapar.
+ * Alan metni kendi alfabesiyle tutar, değer parseSayi ile çözülür.
+ */
+function MoneyInput({
+  value,
+  onChange,
+  placeholder,
+  className,
+}: {
+  value: number;
+  onChange: (n: number) => void;
+  placeholder?: string;
+  className?: string;
+}) {
+  const [text, setText] = useState(() => (value ? String(value) : ""));
+
+  useEffect(() => {
+    // Dışarıdan değer değiştiyse (kayıt eklendi, ay temizlendi) alanı tazele.
+    // Yazarken ezmemek için `text` bilinçli olarak bağımlılık dışı.
+    const yazilan = parseSayi(text) ?? 0;
+    if (yazilan !== (value || 0)) setText(value ? String(value) : "");
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value]);
+
+  return (
+    <input
+      type="text"
+      inputMode="decimal"
+      autoComplete="off"
+      value={text}
+      onChange={(e) => {
+        setText(e.target.value);
+        onChange(parseSayi(e.target.value) ?? 0);
+      }}
+      placeholder={placeholder}
+      className={className}
+      dir="ltr"
+    />
   );
 }
 
@@ -350,23 +413,17 @@ function RowEditor({
           <option key={k} value={k}>{catLabel(k, locale)}</option>
         ))}
       </select>
-      <input
-        type="number"
-        min="0"
-        step="0.01"
-        value={value.gelir || ""}
-        onChange={(e) => onChange({ ...value, gelir: Number(e.target.value || 0), gider: Number(e.target.value || 0) ? 0 : value.gider })}
+      <MoneyInput
+        value={value.gelir || 0}
+        onChange={(n) => onChange({ ...value, gelir: n, gider: n ? 0 : value.gider })}
         placeholder={t("nb_incomePh")}
-        className="ink-input min-w-0 rounded px-1 py-2 sm:py-1 text-right tabular-nums"
+        className="ink-input min-w-0 rounded px-1 py-2 text-end tabular-nums sm:py-1"
       />
-      <input
-        type="number"
-        min="0"
-        step="0.01"
-        value={value.gider || ""}
-        onChange={(e) => onChange({ ...value, gider: Number(e.target.value || 0), gelir: Number(e.target.value || 0) ? 0 : value.gider })}
+      <MoneyInput
+        value={value.gider || 0}
+        onChange={(n) => onChange({ ...value, gider: n, gelir: n ? 0 : value.gelir })}
         placeholder={t("nb_expensePh")}
-        className="ink-input min-w-0 rounded px-1 py-2 sm:py-1 text-right tabular-nums"
+        className="ink-input min-w-0 rounded px-1 py-2 text-end tabular-nums sm:py-1"
       />
       <div className="flex min-w-0 flex-wrap gap-1">
         <PayChip
@@ -426,7 +483,7 @@ function PayChip({
       title={title}
       aria-label={title}
       onClick={onClick}
-      className={`chip inline-flex max-w-full shrink-0 items-center gap-1 truncate whitespace-nowrap rounded-full px-1.5 py-0.5 text-xs ${active ? (icon === "cash" ? "active-nakit" : icon === "transfer" ? "active-havale" : "active-kart") : ""}`}
+      className={`chip inline-flex min-h-10 max-w-full shrink-0 items-center gap-1 truncate whitespace-nowrap rounded-full px-3 text-xs sm:min-h-0 sm:px-1.5 sm:py-0.5 ${active ? (icon === "cash" ? "active-nakit" : icon === "transfer" ? "active-havale" : "active-kart") : ""}`}
     >
       <I
         name={icon}
