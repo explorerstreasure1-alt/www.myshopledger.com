@@ -3,6 +3,7 @@ import { verifyPassword } from "@/lib/auth/crypto";
 import { authDb } from "@/lib/auth/db";
 import { createSession, setSessionCookie } from "@/lib/auth/session";
 import { authUnavailable, originAllowed, clientIp, clientUa } from "@/lib/auth/guard";
+import { normalizeEmail } from "@/lib/auth/normalize";
 
 export const dynamic = "force-dynamic";
 
@@ -23,7 +24,9 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "email_and_password_required" }, { status: 400 });
     }
 
-    const emailLower = String(email).toLowerCase().trim();
+    // Normalizasyon: trim → NFC → lowercase (register/forgot ile BIREBİR aynı hat).
+    // getUserByEmail ayrıca eski NFD kayıtlar için fallback + self-heal yapar.
+    const emailLower = normalizeEmail(email);
     const ip = clientIp(req);
     const ua = clientUa(req);
 

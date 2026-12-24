@@ -216,17 +216,32 @@ export default function KayitPage() {
       {step === "existing" && (
         <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-4 shadow-xl sm:p-6 text-center">
           <p className="text-center text-xs font-bold uppercase tracking-[0.2em] text-teal-700">Shop Ledger</p>
-          <h1 className="mt-2 text-2xl font-extrabold">Kayıt Tamamlanamadı</h1>
-          <p className="mt-2 text-sm text-slate-600 leading-relaxed">
-            Bu e-posta ile bir hesap zaten kayıtlı olabilir ya da işlem şu an tamamlanamadı.
-            Giriş yapmayı veya şifre kurtarmayı deneyebilirsiniz.
-          </p>
-          <div className="mt-6 grid gap-2">
+          <h1 className="mt-2 text-2xl font-extrabold">Yeni Hesap Oluşturulmadı</h1>
+          <div className="mt-3 rounded-2xl bg-amber-50 p-4 text-left ring-1 ring-amber-200">
+            <p className="text-sm font-semibold text-amber-900">Bu e-posta ile daha önce kayıt olunmuş olabilir.</p>
+            <ul className="mt-2 list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-amber-800">
+              <li>
+                <span className="font-semibold">Az önce girdiğiniz YENİ şifreyle giriş yapamazsınız</span> —
+                giriş, mevcut hesabınızın kendi şifresiyle doğrulanır (yeni şifre o hesaba yazılmaz).
+              </li>
+              <li>
+                Mevcut hesabınızın şifresini hatırlıyorsanız <span className="font-semibold">eski şifrenizle</span> giriş yapın.
+              </li>
+              <li>
+                Şifrenizi bilmiyorsanız <span className="font-semibold">Şifremi Unuttum</span> akışını kullanın:
+                e-posta + gizli simgeniz + kayıt sırasında aldığınız 6 haneli PIN.
+              </li>
+            </ul>
+          </div>
+          <div className="mt-5 grid gap-2">
             <Link href="/giris" className="min-h-12 w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">
               Giriş Sayfasına Geç
             </Link>
             <Link href="/sifre-unuttum" className="min-h-12 w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
-              Şifremi Unuttum
+              Şifremi Unuttum (e-posta + simge + PIN)
+            </Link>
+            <Link href="/kurtarma" className="min-h-12 w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+              Yönetici kurtarma kodum var
             </Link>
           </div>
         </div>

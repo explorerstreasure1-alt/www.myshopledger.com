@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { generateToken, hashToken, verifyPassword } from "@/lib/auth/crypto";
 import { authDb } from "@/lib/auth/db";
 import { authUnavailable, originAllowed, clientIp } from "@/lib/auth/guard";
+import { normalizeEmail } from "@/lib/auth/normalize";
 
 export const dynamic = "force-dynamic";
 
@@ -52,7 +53,8 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "all_fields_required" }, { status: 400 });
     }
 
-    const emailLower = String(email).toLowerCase().trim();
+    // Normalizasyon: trim → NFC → lowercase (register/login ile BIREBİR aynı hat)
+    const emailLower = normalizeEmail(email);
     const ip = clientIp(req);
 
     // ---- Rate limit: e-posta + IP başına ----

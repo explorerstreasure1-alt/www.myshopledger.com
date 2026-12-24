@@ -3,6 +3,7 @@ import { hashPassword } from "@/lib/auth/crypto";
 import { authDb } from "@/lib/auth/db";
 import { authUnavailable, originAllowed, clientIp } from "@/lib/auth/guard";
 import { isAdmin } from "@/lib/auth/admin";
+import { normalizeEmail } from "@/lib/auth/normalize";
 import { GIZLI_SIMGE_IDLERI } from "@/lib/gizli-simgeler";
 
 export const dynamic = "force-dynamic";
@@ -48,7 +49,9 @@ export async function POST(req: Request) {
     if (!GIZLI_SIMGE_IDLERI.has(String(gizliIconId))) {
       return NextResponse.json({ error: "invalid_secret_icon" }, { status: 400 });
     }
-    const emailTrim = String(email).trim().toLowerCase();
+    // Normalizasyon: trim → NFC → lowercase (login/forgot ile BIREBİR aynı hat —
+    // farklı normalizasyon "kayıt oldu ama girişte 401" kök nedenidir)
+    const emailTrim = normalizeEmail(email);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrim) || emailTrim.length > 200) {
       return NextResponse.json({ error: "invalid_email" }, { status: 400 });
     }
@@ -81,6 +84,16 @@ export async function POST(req: Request) {
     });
 
     if ("emailExists" in sonuc) {
+      // Varlık ifşa EDİLMEZ (yanıt yeni hesapla aynı şablonda) — ama yönetici bu
+      // denemesi görebilsin: "kayıt oldum sanıp yeni şifreyle giriş edip 401 alan"
+      // kullanıcıları bu logla teşhis edilir (AdminPanel → denetim kayıtları).
+      const mevcut = await authDb.getUserByEmail(emailTrim).catch(() => null);
+      await authDb.writeAuditLog(
+        mevcut?.id ?? null,
+        "register_blocked_existing_email",
+        "Yeniden kayıt denemesi: e-posta zaten kayıtlı; yeni şifreyle giriş 401 alır (beklenen davranış — şifre kurtarma akışına yönlendirin)",
+        ip
+      ).catch(() => undefined);
       return NextResponse.json({ ok: true, recoveryPin: null }, { status: 200 });
     }
 

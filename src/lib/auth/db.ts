@@ -12,6 +12,7 @@ import {
 } from "@/db/schema";
 import { ensureAuthTables } from "./ensure-tables";
 import { generateRecoveryPin, hashPassword, pinUniqueKey } from "./crypto";
+import { normalizeEmail, nfdVariantOf } from "./normalize";
 
 /** Veritabanı yoksa (DATABASE_URL tanımlanmamış) hata fırlatır. Neon gerekli. */
 async function requireDb() {
@@ -51,10 +52,48 @@ const PIN_MAX_DENEME = 12;
 
 export const authDb = {
   // ---------- Users ----------
+  /**
+   * E-posta ile kullanıcı bulma — TEK doğrulama noktası (login/register/forgot).
+   * Normalizasyon: trim → NFC → lowercase (bkz. src/lib/auth/normalize.ts).
+   * NFC eşleşemezse NFD varyantını da dener: düzeltme öncesinden NFD formatta
+   * kalmış eski satırlar bulunur ve NFC'ye YÜKSELTİLİR (self-heal) — böylece
+   * eski hesaplar kırılmadan tek forma geçilir. ASCII e-postalarda NFD==NFC
+   * olduğundan ikinci sorgu hiç çalışmaz.
+   */
   async getUserByEmail(email: string) {
     await requireDb();
-    const rows = await db!.select().from(users).where(eq(users.email, email.toLowerCase())).limit(1);
-    return rows[0] ?? null;
+    const normalized = normalizeEmail(email);
+    const rows = await db!.select().from(users).where(eq(users.email, normalized)).limit(1);
+    if (rows[0]) return rows[0];
+
+    const nfd = nfdVariantOf(normalized);
+    if (nfd === normalized) return null; // ASCII: varyant yok
+    const legacy = await db!.select().from(users).where(eq(users.email, nfd)).limit(1);
+    if (!legacy[0]) return null;
+    await this.upgradeEmailToNormalized(legacy[0].id, normalized);
+    return legacy[0];
+  },
+
+  /**
+   * Eski NFD formattaki e-postayı NFC'ye yükseltir (self-heal).
+   * NFC forma çakışan BAŞKA satır varsa yükseltme ATLANIR (unique koruma);
+   * hata halinde giriş akışı asla bozulmaz.
+   */
+  async upgradeEmailToNormalized(userId: string, normalizedEmail: string) {
+    try {
+      const conflict = await db!
+        .select({ id: users.id })
+        .from(users)
+        .where(and(eq(users.email, normalizedEmail)))
+        .limit(1);
+      if (conflict[0]) return;
+      await db!
+        .update(users)
+        .set({ email: normalizedEmail, updatedAt: new Date() })
+        .where(eq(users.id, userId));
+    } catch {
+      /* yükseltme başarısız olsa bile login akışı devam eder (NFD fallback her zaman çalışır) */
+    }
   },
 
   async getUserById(id: string) {
@@ -89,6 +128,14 @@ export const authDb = {
     role?: string;
   }): Promise<{ user: typeof users.$inferSelect; pin: string } | { emailExists: true }> {
     await requireDb();
+
+    // Önce açık varlık kontrolü (NFD fallback'li): düzeltme öncesinden NFD formatta
+    // kalmış eski satırla NFC yeni satırı ÇAKIŞMAZ (byte farklı) — kontrol olmazsa
+    // aynı posta kutusu için iki kimlik oluşabilir. Yarışlar UNIQUE kısıtıyla korunur.
+    const mevcut = await this.getUserByEmail(input.email);
+    if (mevcut) return { emailExists: true };
+
+    const emailNormalized = normalizeEmail(input.email);
     for (let deneme = 0; deneme < PIN_MAX_DENEME; deneme++) {
       const pin = generateRecoveryPin();
       const pinHash = await hashPassword(pin);
@@ -101,7 +148,7 @@ export const authDb = {
               ad: input.ad,
               soyad: input.soyad,
               telefon: input.telefon,
-              email: input.email.toLowerCase(),
+              email: emailNormalized,
               passwordHash: input.passwordHash,
               gizliIconId: input.gizliIconId,
               emailVerified: true,
