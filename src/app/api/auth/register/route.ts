@@ -1,14 +1,25 @@
 import { NextResponse } from "next/server";
-import { hashPassword, generateRecoveryPin, generateToken, hashToken } from "@/lib/auth/crypto";
+import { hashPassword } from "@/lib/auth/crypto";
 import { authDb } from "@/lib/auth/db";
-import { sendEmail, emailHtml, escapeHtml, emailConfigured } from "@/lib/auth/email";
-import { authUnavailable, originAllowed, clientIp, authConfigured } from "@/lib/auth/guard";
+import { authUnavailable, originAllowed, clientIp } from "@/lib/auth/guard";
 import { isAdmin } from "@/lib/auth/admin";
+import { GIZLI_SIMGE_IDLERI } from "@/lib/gizli-simgeler";
 
 export const dynamic = "force-dynamic";
 
-const GIZLI_SECENEKLER = ["Saat", "Yüzük", "Anahtar", "Kalem", "Kitap", "Bileklik", "Diğer"];
-
+/**
+ * KAYIT (talimat §1-§4)
+ * =====================
+ * - E-posta doğrulama YOKTUR: hesap doğrudan oluşturulur, kullanıcı hemen giriş yapabilir.
+ * - Gizli simge ZORUNLUDUR: yalnızca çizim/ikon kablosundaki sabit icon_id kabul edilir
+ *   (GIZLI_SIMGE_IDLERI). Metin/emoji/serbest değer reddedilir. Veritabanına icon_id yazılır.
+ * - 6 haneli PIN sunucuda üretilir ve kullanıcı + PIN TEK transaction ile kaydedilir.
+ *   Benzersizlik DB seviyesindedir (pin_unique_key UNIQUE indeks); çakışmada yeni PIN denenir.
+ *   PIN üretimi başarısızsa HESAP OLUŞMAZ (fail-closed).
+ * - Yanıt şablonu hesap varlığı sızmaz: yeni hesapta { ok, recoveryPin },
+ *   mevcut e-postada { ok, recoveryPin: null } — aynı şekil, yalnızca PIN boş.
+ *   recoveryPin YALNIZCA bu yanıtta bir kez görünür; DB'de Argon2id hash saklanır.
+ */
 export async function POST(req: Request) {
   const unavailable = authUnavailable();
   if (unavailable) return unavailable;
@@ -18,13 +29,10 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-    const {
-      ad, soyad, telefon, email, password, passwordConfirm,
-      gizliNesne, anneAdi, telefonSonDort,
-    } = body || {};
+    const { ad, soyad, telefon, email, password, passwordConfirm, gizliIconId } = body || {};
 
     // ---- Form doğrulaması ----
-    if (!ad || !soyad || !telefon || !email || !password || !passwordConfirm || !gizliNesne || !anneAdi || !telefonSonDort) {
+    if (!ad || !soyad || !telefon || !email || !password || !passwordConfirm || !gizliIconId) {
       return NextResponse.json({ error: "all_fields_required" }, { status: 400 });
     }
     if (String(password).length > 128 || String(passwordConfirm).length > 128) {
@@ -36,16 +44,9 @@ export async function POST(req: Request) {
     if (password.length < 8) {
       return NextResponse.json({ error: "password_too_short" }, { status: 400 });
     }
-    if (!GIZLI_SECENEKLER.includes(gizliNesne)) {
-      return NextResponse.json({ error: "invalid_secret_object" }, { status: 400 });
-    }
-    const anneAdiTrim = String(anneAdi).trim();
-    if (anneAdiTrim.length < 2) {
-      return NextResponse.json({ error: "mother_name_too_short" }, { status: 400 });
-    }
-    const telSon = String(telefonSonDort).trim();
-    if (telSon.length !== 4 || !/^\d{4}$/.test(telSon)) {
-      return NextResponse.json({ error: "invalid_phone_last_four" }, { status: 400 });
+    // Gizli simge: yalnızca katalogdaki sabit icon_id'ler kabul edilir
+    if (!GIZLI_SIMGE_IDLERI.has(String(gizliIconId))) {
+      return NextResponse.json({ error: "invalid_secret_icon" }, { status: 400 });
     }
     const emailTrim = String(email).trim().toLowerCase();
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrim) || emailTrim.length > 200) {
@@ -54,7 +55,7 @@ export async function POST(req: Request) {
 
     const ip = clientIp(req);
 
-    // ---- Rate limit: e-posta başına + IP başına (saatte 5) ----
+    // ---- Rate limit: e-posta başına + IP başına (60 dakikada sınırlı) ----
     const emailLimit = await authDb.rateLimitHit(emailTrim, "register", 60);
     if (emailLimit.limited) {
       return NextResponse.json({ error: "rate_limited" }, { status: 429 });
@@ -64,79 +65,39 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "rate_limited" }, { status: 429 });
     }
 
-    // ---- E-posta zaten kayıtlı mı? ----
-    const existing = await authDb.getUserByEmail(emailTrim);
-    if (existing) {
-      // Kullanıcı varlığını dışarıya ifşa etme: yeni kullanıcıyla AYNI yanıt şablonu
-      // (recoveryPin yalnızca gerçekten yeni hesapta üretilir; arayüz PIN'i olmayan
-      // durumda "e-postanı kontrol et" akışını gösterir — varlık sızmaz)
-      return NextResponse.json({ ok: true, verificationPending: true }, { status: 200 });
-    }
-
     // ---- Şifre hash'le (Argon2id) ----
     const passwordHash = await hashPassword(password);
 
-    // ---- 6 haneli kurtarma PIN'i üret (kriptografik rastgele) ve hash'le ----
-    const recoveryPin = generateRecoveryPin();
-    const pinHash = await hashPassword(recoveryPin);
-
-    const anneAdiSonIki = anneAdiTrim.slice(-2).toLowerCase();
-
-    // ---- Kullanıcı oluştur (ADMIN_EMAIL ile eşleşen e-posta otomatik admin rolü alır) ----
-    const user = await authDb.createUser({
+    // ---- Kullanıcı + benzersiz PIN: TEK transaction, çakışmada yeni PIN (DB garantili) ----
+    // E-posta zaten kayıtlıysa kullanıcı varlığı ifşa edilmez: yeni hesapla AYNI yanıt şablonu.
+    const sonuc = await authDb.createUserWithPin({
       ad: String(ad).trim().slice(0, 100),
       soyad: String(soyad).trim().slice(0, 100),
       telefon: String(telefon).trim().slice(0, 30),
       email: emailTrim,
       passwordHash,
-      gizliNesne,
-      anneAdiSonIki,
-      telefonSonDort: telSon,
+      gizliIconId: String(gizliIconId),
       role: isAdmin(emailTrim) ? "admin" : "user",
     });
 
-    // ---- Kurtarma PIN'i kaydet (yalnızca hash) ----
-    await authDb.createOrUpdateRecoveryPin(user.id, pinHash);
+    if ("emailExists" in sonuc) {
+      return NextResponse.json({ ok: true, recoveryPin: null }, { status: 200 });
+    }
 
-    // ---- E-posta doğrulama token'ı oluştur (DB'ye hash'i yazılır) ----
-    const verifyToken = generateToken(32);
-    const verifyExpires = new Date(Date.now() + 60 * 60 * 1000); // 1 saat
-    await authDb.createEmailVerification(user.id, hashToken(verifyToken), verifyExpires);
-
-    // ---- Doğrulama e-postası gönder ----
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(req.url).origin;
-    const verifyUrl = `${baseUrl}/api/auth/verify-email?token=${verifyToken}`;
-    const mailSonuc = await sendEmail(
-      emailTrim,
-      "Hesap Doğrulama — Shop Ledger",
-      emailHtml(`
-        <h2>Merhaba ${escapeHtml(user.ad)},</h2>
-        <p>Hesabınızı etkinleştirmek için aşağıdaki bağlantıyı tıklayın:</p>
-        <p><a href="${verifyUrl}" style="background:#0f766e;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">E-postayı doğrula</a></p>
-        <p>Bu bağlantı 1 saat geçerlidir.</p>
-        <p>Doğrulama tamamlanmadan hesabınıza giriş yapamazsınız.</p>
-      `)
-    );
-
-    await authDb.writeAuditLog(user.id, "user_registered", `role=${user.role}`, ip);
+    await authDb.writeAuditLog(sonuc.user.id, "user_registered", `role=${sonuc.user.role}`, ip);
 
     // ---- Yanıt ----
-    // ÖNEMLİ: Kayıt sonrası OTURUM AÇILMAZ. E-posta doğrulaması tamamlanmadan
-    // normal kullanıcı oturumu açılmamalıdır (talimat §3).
-    const devMode = !mailSonuc.sent && mailSonuc.reason === "not_configured" && process.env.NODE_ENV !== "production";
-    const res = NextResponse.json({
+    // recoveryPin YALNIZCA bu yanıtta bir kez açık metin döner (DB'de hash saklanır).
+    // Kayıt sonrası OTURUM AÇILMAZ — kullanıcı PIN'i kaydedip giriş sayfasına geçer.
+    // Şablon, mevcut e-posta yanıtıyla ({ ok, recoveryPin: null } BİREBİR aynı şekil):
+    // hesap varlığı yanıt şekli/uzunluğundan dahi sızmaz.
+    return NextResponse.json({
       ok: true,
-      userId: user.id,
-      recoveryPin, // Yalnızca bu yanıtta açık metin; DB'de hash'i saklanır
-      verificationPending: true,
-      // E-posta durumu: "smtp" = gerçekten gönderildi, "dev" = SMTP yok, geliştirici modu
-      // (bağlantı yanıtta), "failed" = gönderim başarısız. Production'da sahte başarı yok.
-      emailMode: mailSonuc.sent ? "smtp" : devMode ? "dev" : "failed",
-      ...(devMode ? { devVerificationUrl: verifyUrl } : {}),
-    });
-    return res;
+      recoveryPin: sonuc.pin,
+    }, { status: 200 });
   } catch (err) {
     console.error("[auth/register] error:", err);
+    // pin_generation_failed dahil: PIN'siz/eksik hesap YARATILMAZ, genel hata döner
     return NextResponse.json({ error: "server_error" }, { status: 500 });
   }
 }

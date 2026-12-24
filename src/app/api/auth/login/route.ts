@@ -54,11 +54,9 @@ export async function POST(req: Request) {
       );
     }
 
-    // E-posta doğrulanmamışsa giriş YOK (talimat §3: doğrulama olmadan oturum açılmaz)
-    if (!user.emailVerified) {
-      await authDb.recordLoginAttempt(emailLower, ip, ua, false, "email_not_verified");
-      return NextResponse.json({ error: "email_not_verified", email: emailLower }, { status: 403 });
-    }
+    // NOT: E-posta doğrulama kilidi KALDIRILDI — sistem tamamen iptal edildi.
+    // Kayıt sonrası kullanıcı doğrulama e-postası beklemeden hemen giriş yapabilir.
+    // (Mevcut kullanıcıların şifreleri ve hesap verileri etkilenmez.)
 
     // Şifre doğrula (Argon2id)
     const ok = await verifyPassword(String(password), user.passwordHash);

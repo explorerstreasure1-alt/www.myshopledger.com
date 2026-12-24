@@ -1,7 +1,6 @@
 import { NextResponse } from "next/server";
-import { verifyPassword, generateToken, hashToken } from "@/lib/auth/crypto";
+import { generateToken, hashToken, verifyPassword } from "@/lib/auth/crypto";
 import { authDb } from "@/lib/auth/db";
-import { sendEmail, emailHtml, escapeHtml } from "@/lib/auth/email";
 import { authUnavailable, originAllowed, clientIp } from "@/lib/auth/guard";
 
 export const dynamic = "force-dynamic";
@@ -11,14 +10,26 @@ const MAX_PIN_ATTEMPTS = Number(process.env.AUTH_PIN_MAX_ATTEMPTS) > 0 ? Number(
 const PIN_LOCKOUT_MINUTES = Number(process.env.AUTH_PIN_LOCKOUT_MINUTES) > 0 ? Number(process.env.AUTH_PIN_LOCKOUT_MINUTES) : 15;
 
 /**
- * Şifremi unuttum — 5 alanın TAMAMI sunucuda doğrulanır:
- * e-posta + anne adı son 2 harf + telefon son 4 hane + gizli nesne + 6 haneli kurtarma PIN'i.
+ * Şifremi unuttum / hesap kurtarma (talimat §5)
+ * =============================================
+ * Doğrulama bilgileri (üçlü, TAMAMI sunucuda karşılaştırılır):
+ *   1. Kayıtlı e-posta adresi
+ *   2. Gizli simge seçimi (katalogdan seçilen icon_id — users.gizli_icon_id ile eşleşmeli)
+ *   3. Kayıt sırasında verilen 6 haneli PIN (Argon2id hash karşılaştırması)
+ *
+ * E-posta doğrulama/sıfırlama E-POSTASI GÖNDERİLMEZ: tüm bilgiler doğruysa
+ * kısa ömürlü (30 dk) TEK KULLANIMLIK sıfırlama token'ı yanıtta döner ve
+ * arayüz kullanıcıyı doğrudan yeni şifre belirleme ekranına (/sifre-sifirla) yönlendirir.
  *
  * Güvenlik ilkeleri (talimat §6):
- * - Anne adı, telefon veya gizli nesne TEK BAŞINA kurtarma yetkisi vermez; hepsi birlikte doğrulanır.
- * - Hesap varlığını ifşa eden hata mesajları YOKTUR: tüm hatalı sonuçlar aynı genel yanıtı döner.
- * - Başarısız denemeler sınırlıdır (e-posta + IP rate limit, PIN deneme sayacı + geçici kilit).
- * - Her deneme security_audit_logs'a (hassas veri YAZMADAN) kaydedilir.
+ * - Yanlış e-posta / yanlış simge / yanlış PIN → aynı GENEL hata (hangisinin yanlış
+ *   olduğu dışarıya sızmaz; hesap varlığı ifşa edilmez).
+ * - Rate limit: e-posta + IP başına (rl:forgot / rl:forgotIp).
+ * - PIN deneme sayacı + geçici kilit: ART ARDA başarısız denemede hesap kurtarma kilitlenir.
+ * - Her deneme security_audit_logs'a kaydedilir; PIN/hassas veri loglara YAZILMAZ.
+ * - PIN doğrulaması Argon2id verify (sabit zamanlı, güvenli karşılaştırma).
+ * - 6 haneli PIN tek başına yeterli güvenlik değildir (1M kombinasyon): rate limit +
+ *   kilit + üçlü doğrulama birlikte zorunludur.
  */
 export async function POST(req: Request) {
   const unavailable = authUnavailable();
@@ -32,9 +43,9 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-    const { email, anneAdi, telefonSonDort: telSonDort, gizliNesne, recoveryPin } = body || {};
+    const { email, gizliIconId, recoveryPin } = body || {};
 
-    if (!email || !anneAdi || !telSonDort || !gizliNesne || !recoveryPin) {
+    if (!email || !gizliIconId || !recoveryPin) {
       return NextResponse.json({ error: "all_fields_required" }, { status: 400 });
     }
     if (!/^\d{6}$/.test(String(recoveryPin).trim())) {
@@ -68,26 +79,17 @@ export async function POST(req: Request) {
       return genelHata();
     }
 
-    // ---- 1) Anne adının son 2 harfi ----
-    const anneAdiSonIki = String(anneAdi).trim().slice(-2).toLowerCase();
-    if (anneAdiSonIki !== user.anneAdiSonIki) {
-      await authDb.writeAuditLog(user.id, "recovery_failed", "anne_adi_eslesmedi", ip);
+    // ---- 1) Gizli simge (icon_id) ----
+    // Kullanıcının kayıt sırasında seçtiği simgenin kimliğiyle birebir eşleşmeli.
+    // Eski kullanıcıların simge kimliği göç ile doldurulmuştur (bkz. migration SQL);
+    // eşlenemeyen ("Diğer") hesaplarda gizliIconId boştur → genel hata + yönetici akışı.
+    const girilenSimge = String(gizliIconId).trim();
+    if (!user.gizliIconId || girilenSimge !== user.gizliIconId) {
+      await authDb.writeAuditLog(user.id, "recovery_failed", "gizli_simge_eslesmedi", ip);
       return genelHata();
     }
 
-    // ---- 2) Telefonun son 4 hanesi ----
-    if (String(telSonDort).trim() !== user.telefonSonDort) {
-      await authDb.writeAuditLog(user.id, "recovery_failed", "telefon_eslesmedi", ip);
-      return genelHata();
-    }
-
-    // ---- 3) Gizli nesne ----
-    if (String(gizliNesne) !== user.gizliNesne) {
-      await authDb.writeAuditLog(user.id, "recovery_failed", "gizli_nesne_eslesmedi", ip);
-      return genelHata();
-    }
-
-    // ---- 4) 6 haneli kurtarma PIN'i (Argon2id hash karşılaştırması) ----
+    // ---- 2) 6 haneli PIN (Argon2id hash karşılaştırması — güvenli) ----
     const pinRecord = await authDb.getRecoveryPin(user.id);
     if (!pinRecord) {
       await authDb.writeAuditLog(user.id, "recovery_failed", "pin_kaydi_yok", ip);
@@ -98,7 +100,8 @@ export async function POST(req: Request) {
       return genelHata();
     }
 
-    const pinOk = await verifyPassword(String(recoveryPin).trim(), pinRecord.pinHash);
+    const girilenPin = String(recoveryPin).trim();
+    const pinOk = await verifyPassword(girilenPin, pinRecord.pinHash);
     if (!pinOk) {
       const attempts = await authDb.incrementPinAttempts(user.id);
       await authDb.writeAuditLog(user.id, "recovery_failed", `recovery_pin_yanlis (${attempts}/${MAX_PIN_ATTEMPTS})`, ip);
@@ -110,52 +113,22 @@ export async function POST(req: Request) {
       return genelHata();
     }
 
-    // PIN doğru: sayaç sıfırla
+    // PIN doğru: sayaç sıfırla + göç öncesi kayıtlarda benzersizlik anahtarını geriye dönük ekle
     await authDb.resetPinAttempts(user.id);
+    await authDb.backfillPinUniqueKey(user.id, girilenPin);
 
-    // ---- Şifre sıfırlama token'ı oluştur (DB'ye hash'i yazılır, 30 dk) ----
+    // ---- 3) Şifre sıfırlama token'ı üret (DB'ye hash'i yazılır, 30 dk, tek kullanımlık) ----
+    // E-posta GÖNDERİLMEZ: token yanıtta döner, arayüz doğrudan yeni şifre ekranına gider.
     const resetToken = generateToken(32);
     const resetExpires = new Date(Date.now() + 30 * 60 * 1000);
     await authDb.createPasswordResetToken(user.id, hashToken(resetToken), resetExpires);
 
-    // E-posta gönder
-    const baseUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(req.url).origin;
-    const resetUrl = `${baseUrl}/sifre-sifirla?token=${resetToken}`;
-    const mailSonuc = await sendEmail(
-      emailLower,
-      "Şifre Sıfırlama — Shop Ledger",
-      emailHtml(`
-        <h2>Merhaba ${escapeHtml(user.ad)},</h2>
-        <p>Şifrenizi sıfırlamak için aşağıdaki bağlantıyı tıklayın:</p>
-        <p><a href="${resetUrl}" style="background:#0f766e;color:#fff;padding:10px 20px;text-decoration:none;border-radius:6px;">Yeni şifre belirle</a></p>
-        <p>Bu bağlantı 30 dakika geçerlidir ve yalnızca bir kez kullanılabilir.</p>
-        <p>Eğer bu işlemi siz yapmadıysanız bu e-postayı yoksayabilirsiniz.</p>
-      `)
-    );
-
-    await authDb.writeAuditLog(user.id, "password_reset_requested", "recovery verified, reset link sent", ip);
-
-    // E-posta gerçekten gönderilmediyse (SMTP yok/hata) production'da sahte başarı DÖNMEYİZ (talimat §2)
-    if (!mailSonuc.sent) {
-      if (process.env.NODE_ENV === "production") {
-        await authDb.writeAuditLog(user.id, "password_reset_email_failed", mailSonuc.reason, ip);
-        return NextResponse.json(
-          { error: mailSonuc.reason === "not_configured" ? "email_not_configured" : "email_send_failed" },
-          { status: 503 }
-        );
-      }
-      // Yalnızca geliştirici modu: SMTP yoksa bağlantıyı arayüzde açıkça "test" olarak göster
-      return NextResponse.json({
-        ok: true,
-        devMode: true,
-        devResetUrl: resetUrl,
-        message: "Geliştirici modu: SMTP yapılandırılmamış. Sıfırlama bağlantısı aşağıda (gerçek e-posta gönderilmedi).",
-      }, { status: 200 });
-    }
+    await authDb.writeAuditLog(user.id, "password_reset_verified", "gizli simge + PIN doğrulandı, sıfırlama token'ı verildi", ip);
 
     return NextResponse.json({
       ok: true,
-      message: "Doğrulama başarılı. E-posta adresinize sıfırlama bağlantısı gönderildi.",
+      resetToken,
+      message: "Doğrulama başarılı. Yeni şifrenizi belirleyebilirsiniz.",
     }, { status: 200 });
   } catch (err) {
     console.error("[auth/forgot-password] error:", err);

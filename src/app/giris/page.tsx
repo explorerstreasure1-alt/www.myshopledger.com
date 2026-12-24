@@ -52,14 +52,9 @@ function GirisIcerik() {
   const [sifreGoster, setSifreGoster] = useState(false);
   const [beniHatirla, setBeniHatirla] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [resendBusy, setResendBusy] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
   const [bilgi, setBilgi] = useState<string | null>(null);
   const [kilitli, setKilitli] = useState(false);
-  const [dogrulamaIstiyor, setDogrulamaIstiyor] = useState(false);
-
-  const verifiedParam = searchParams.get("verified");
-  const errorParam = searchParams.get("error");
 
   function nextPath(): string {
     try {
@@ -76,7 +71,6 @@ function GirisIcerik() {
     setHata(null);
     setBilgi(null);
     setKilitli(false);
-    setDogrulamaIstiyor(false);
     try {
       const res = await fetch("/api/auth/login", {
         method: "POST",
@@ -89,12 +83,8 @@ function GirisIcerik() {
           case "account_locked":
             setKilitli(true);
             setHata(
-              "Hesabınız güvenlik nedeniyle geçici olarak kilitlenmiştir. Hesabınızı kurtarmak için doğrulama işlemlerini tamamlayın. Sorunu çözemiyorsanız yönetici ile iletişime geçin."
+              "Hesabınız güvenlik nedeniyle geçici olarak kilitlenmiştir. Hesabınızı kurtarmak için şifre kurtarma işlemlerini tamamlayın. Sorunu çözemiyorsanız yönetici ile iletişime geçin."
             );
-            break;
-          case "email_not_verified":
-            setDogrulamaIstiyor(true);
-            setHata("E-posta adresiniz henüz doğrulanmamış. Önce mail kutunuzdaki doğrulama bağlantısına tıklayın.");
             break;
           case "rate_limited":
             setHata("Çok fazla deneme yaptınız. Lütfen biraz bekleyip tekrar deneyin.");
@@ -124,49 +114,12 @@ function GirisIcerik() {
     }
   }
 
-  async function dogrulamaYenidenGonder() {
-    if (!email.trim()) {
-      setHata("Yeniden göndermek için önce e-posta adresinizi yazın.");
-      return;
-    }
-    setResendBusy(true);
-    setHata(null);
-    try {
-      const res = await fetch("/api/auth/resend-verification", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim().toLowerCase() }),
-      });
-      if (res.ok) {
-        setBilgi("Doğrulama e-postası gönderildi (varsa). Posta kutunuzu ve spam klasörünüzü kontrol edin.");
-        setDogrulamaIstiyor(false);
-      } else {
-        setHata("Doğrulama e-postası gönderilemedi. Lütfen biraz sonra tekrar deneyin.");
-      }
-    } catch {
-      setHata("Doğrulama e-postası gönderilemedi. Lütfen tekrar deneyin.");
-    } finally {
-      setResendBusy(false);
-    }
-  }
-
   return (
     <div className="grid min-h-dvh place-items-center bg-gradient-to-b from-slate-50 to-slate-100 p-4 sm:p-6">
       <div className="w-full max-w-sm rounded-3xl border border-slate-200 bg-white p-4 shadow-xl sm:p-6">
         <p className="text-center text-xs font-bold uppercase tracking-[0.2em] text-teal-700">Shop Ledger</p>
         <h1 className="mt-2 text-center text-2xl font-extrabold">Giriş Yap</h1>
         <p className="mt-1 text-center text-xs text-slate-500">Hesabınızla giriş yapın</p>
-
-        {verifiedParam ? (
-          <p className="mt-3 rounded-xl bg-teal-50 px-3 py-2 text-xs text-teal-900 ring-1 ring-teal-200">
-            E-posta adresiniz doğrulandı. Artık giriş yapabilirsiniz.
-          </p>
-        ) : null}
-        {errorParam === "verification_failed" ? (
-          <p className="mt-3 rounded-xl bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200">
-            Doğrulama bağlantısı geçersiz veya süresi dolmuş. Aşağıdan yeni doğrulama e-postası isteyebilirsiniz.
-          </p>
-        ) : null}
 
         <form onSubmit={gonder} className="mt-4 grid gap-2">
           <input
@@ -216,16 +169,6 @@ function GirisIcerik() {
                 {kilitli ? <Lock size={14} className="mt-0.5 shrink-0" /> : null}
                 {hata}
               </p>
-              {dogrulamaIstiyor ? (
-                <button
-                  type="button"
-                  onClick={dogrulamaYenidenGonder}
-                  disabled={resendBusy}
-                  className="mt-2 min-h-9 rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-teal-700 ring-1 ring-teal-300 hover:bg-teal-50 disabled:opacity-50"
-                >
-                  {resendBusy ? "Gönderiliyor…" : "Doğrulama e-postasını yeniden gönder"}
-                </button>
-              ) : null}
             </div>
           ) : null}
           {bilgi ? <p className="rounded-xl bg-teal-50 px-3 py-2 text-xs text-teal-900 ring-1 ring-teal-200">{bilgi}</p> : null}
@@ -248,7 +191,7 @@ function GirisIcerik() {
           </Link>
         </div>
 
-        {kilitli || dogrulamaIstiyor ? <YoneticiKart /> : null}
+        {kilitli ? <YoneticiKart /> : null}
 
         <div className="mt-4 flex items-center justify-between gap-2 border-t border-slate-100 pt-2 text-[11px] text-slate-400">
           <Link href="/" className="flex min-h-10 items-center hover:text-slate-600">

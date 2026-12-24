@@ -38,14 +38,8 @@ create table if not exists user_sessions (
   ip_address text not null default ''
 );
 
-create table if not exists email_verifications (
-  id uuid primary key default gen_random_uuid(),
-  user_id uuid not null references users(id) on delete cascade,
-  token text not null unique,
-  expires_at timestamp not null,
-  created_at timestamp not null default now(),
-  verified_at timestamp
-);
+-- NOT: email_verifications tablosu kaldırıldı (e-posta doğrulama sistemi tamamen kaldırıldı).
+-- Eski kurulumlardaki fiziksel tabloya DOKUNULMAZ; hiçbir kod artık kullanmaz.
 
 create table if not exists recovery_pins (
   id uuid primary key default gen_random_uuid(),
@@ -111,8 +105,6 @@ create index if not exists users_email_idx on users(email);
 create index if not exists user_sessions_user_id_idx on user_sessions(user_id);
 create index if not exists user_sessions_token_idx on user_sessions(token);
 create index if not exists user_sessions_expires_at_idx on user_sessions(expires_at);
-create index if not exists email_verifications_user_id_idx on email_verifications(user_id);
-create index if not exists email_verifications_token_idx on email_verifications(token);
 create index if not exists recovery_pins_user_id_idx on recovery_pins(user_id);
 create index if not exists password_reset_tokens_user_id_idx on password_reset_tokens(user_id);
 create index if not exists admin_recovery_tokens_user_id_idx on admin_recovery_tokens(user_id);
@@ -125,6 +117,37 @@ create index if not exists security_audit_logs_user_id_idx on security_audit_log
 alter table users add column if not exists role varchar(20) not null default 'user';
 alter table users add column if not exists last_login_at timestamp;
 alter table password_reset_tokens add column if not exists source_admin_recovery_token_id uuid;
+
+-- ============================================================
+-- GÖÇ: GİZLİ SİMGE + BENZERSİZ 6 HANELİ PIN (idempotent)
+-- Mevcut kullanıcılar, e-postalar, şifreler, abonelikler ve
+-- iş verileri KORUNUR; yalnızca yeni kolonlar eklenir.
+-- ============================================================
+
+-- Yeni gizli simge kimliği (icon_id). Eski gizli_nesne kolonu durur (geriye uyumluluk).
+alter table users add column if not exists gizli_icon_id text not null default '';
+
+-- PIN benzersizlik anahtarı (HMAC-SHA256). UNIQUE indeks: aynı PIN iki hesaba atanamaz.
+-- NULL'a izin verilir: göç öncesi eski PIN kayıtları anahtarsızdır ve kullanıcı
+-- PIN'i ilk kurtarmada doğrulayınca geriye dönük eklenir (backfill).
+alter table recovery_pins add column if not exists pin_unique_key text;
+create unique index if not exists recovery_pins_pin_unique_key_uq on recovery_pins(pin_unique_key);
+
+-- Eski (metin tabanlı) gizli nesne seçimlerini ikon kimliklerine taşı.
+-- Yalnızca gizli_icon_id boş olan satırları etkiler; tekrar çalıştırılması güvenlidir.
+-- "Diğer" bilinçli olarak eşlenmez (belirli bir simgeyi temsil etmez) — bu kullanıcılar
+-- yönetici kurtarma kodu akışını (/kurtarma) kullanır.
+update users set gizli_icon_id = 'saat'     where gizli_icon_id = '' and gizli_nesne = 'Saat';
+update users set gizli_icon_id = 'yuzuk'    where gizli_icon_id = '' and gizli_nesne = 'Yüzük';
+update users set gizli_icon_id = 'anahtar'  where gizli_icon_id = '' and gizli_nesne = 'Anahtar';
+update users set gizli_icon_id = 'kalem'    where gizli_icon_id = '' and gizli_nesne = 'Kalem';
+update users set gizli_icon_id = 'kitap'    where gizli_icon_id = '' and gizli_nesne = 'Kitap';
+update users set gizli_icon_id = 'bileklik' where gizli_icon_id = '' and gizli_nesne = 'Bileklik';
+
+-- E-posta doğrulama sistemi kaldırıldı: giriş artık doğrulama bayrağıyla
+-- kilitlenmez. Mevcut kullanıcıların bayrağını tutarlı olsun diye true yapılır.
+-- (Şifreler, e-postalar ve hesap verilerine DOKUNULMAZ.)
+update users set email_verified = true where email_verified = false;
 `;
 
 let ensured: Promise<void> | null = null;

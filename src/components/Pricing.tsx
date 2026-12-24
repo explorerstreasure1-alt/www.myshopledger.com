@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
+import { POLAR_DIRECT_LINKS, POLAR_PRICES, POLAR_PLAN_LABELS } from "@/lib/polar-public";
 import { I } from "./ui-icon";
 
 const LEMON_CHECKOUT_URL =
@@ -71,6 +72,27 @@ export function Pricing() {
           {busy ? "…" : t("go_pro")}
         </button>
         {msg ? <p className="mt-3 text-xs text-amber-200">{msg}</p> : null}
+      </div>
+
+      {/* ALTERNATİF POLAR PLANLARI — regional/özel tarifeler (doğrudan güvenli ödeme linkleri) */}
+      <div className="md:col-span-2 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 rounded-2xl border border-slate-200 bg-white/60 px-4 py-3 text-xs text-slate-500">
+        <span className="font-semibold uppercase tracking-wider text-slate-400">Diğer tarifeler:</span>
+        <a
+          href={POLAR_DIRECT_LINKS.monthly}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-700 hover:border-teal-300 hover:text-teal-700"
+        >
+          {POLAR_PLAN_LABELS.monthly.en} — ${POLAR_PRICES.monthly}/ay
+        </a>
+        <a
+          href={POLAR_DIRECT_LINKS.naija}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3.5 py-1.5 font-semibold text-slate-700 hover:border-teal-300 hover:text-teal-700"
+        >
+          {POLAR_PLAN_LABELS.naija.en} — ${POLAR_PRICES.naija} {POLAR_PLAN_LABELS.naija.oneTime ? "(one-time)" : "/ay"}
+        </a>
       </div>
     </div>
   );

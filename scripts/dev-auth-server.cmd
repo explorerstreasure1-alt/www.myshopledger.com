@@ -15,5 +15,7 @@ REM ============================================================
 set "DATABASE_URL=postgresql://postgres:postgres@127.0.0.1:5432/tailor_ledger_dev"
 REM Kayıt rate limitini 3'e düşür: e2e testi rate limit'i de doğrular
 set "AUTH_RATE_REGISTER=3"
+REM Şifre kurtarma penceresi 6: e2e testi yanlış simge(1) + yanlış PIN×5 + 429 doğrulaması yapar
+set "AUTH_RATE_FORGOT=6"
 set "NEXT_PUBLIC_APP_URL=http://localhost:3002"
 npx next dev -p 3002

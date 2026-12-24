@@ -3,7 +3,6 @@ import { db } from "@/db";
 import {
   users,
   userSessions,
-  emailVerifications,
   recoveryPins,
   passwordResetTokens,
   adminRecoveryTokens,
@@ -12,6 +11,7 @@ import {
   securityAuditLogs,
 } from "@/db/schema";
 import { ensureAuthTables } from "./ensure-tables";
+import { generateRecoveryPin, hashPassword, pinUniqueKey } from "./crypto";
 
 /** Veritabanı yoksa (DATABASE_URL tanımlanmamış) hata fırlatır. Neon gerekli. */
 async function requireDb() {
@@ -22,6 +22,32 @@ async function requireDb() {
   await ensureAuthTables();
   return db;
 }
+
+/**
+ * PostgreSQL unique ihlali mi (kod 23505)? İhlal edilen kısıt/indeks adını döner.
+ * ÖNEMLİ: drizzle (0.45+) ham pg hatasını DrizzleQueryError ile sarar; orijinal
+ * `.code`/`.constraint` alanları `.cause` zincirindededir. Bu yüzden zincir
+ * boyunca ilerlenir (err → err.cause → …).
+ */
+function uniqueViolationConstraint(err: unknown): string | null {
+  const seen = new Set<unknown>();
+  let cur: unknown = err;
+  for (let i = 0; i < 6 && cur && typeof cur === "object" && !seen.has(cur); i++) {
+    seen.add(cur);
+    const e = cur as { code?: string; constraint?: string; cause?: unknown };
+    if (e.code === "23505") return e.constraint ?? null;
+    cur = e.cause;
+  }
+  return null;
+}
+
+/** recovery_pins.pin_unique_key üzerindeki UNIQUE indeks adı (bkz. ensure-tables.ts). */
+const PIN_UNIQUE_INDEX = "recovery_pins_pin_unique_key_uq";
+/** users.email üzerindeki unique kısıt adı (DDL: "email text not null unique"). */
+const USERS_EMAIL_CONSTRAINT = "users_email_key";
+
+/** PIN üretiminde çakışma deneme sayısı (1M kombinasyonda pratikte tek deneme yeter). */
+const PIN_MAX_DENEME = 12;
 
 export const authDb = {
   // ---------- Users ----------
@@ -37,42 +63,83 @@ export const authDb = {
     return rows[0] ?? null;
   },
 
-  async createUser(input: {
+  /**
+   * KULLANICI + BENZERSİZ 6 HANELİ PIN — TEK TRANSACTION (talimat §3).
+   * ==================================================================
+   * - Kullanıcı ve PIN kaydı AYNI transaction içinde yazılır: PIN üretimi
+   *   başarısız olursa hesabsız/PIN'siz kullanıcı KALMAZ (rollback).
+   * - PIN benzersizliği DB seviyesindedir: pin_unique_key (HMAC) üzerindeki
+   *   UNIQUE indeks, eşzamanlı kayıtlarda bile aynı PIN'in iki hesaba atanmasını
+   *   kesin olarak engeller (yarış koşulu korumalı).
+   * - Çakışma (23505) oluşursa YENİ PIN üretilip yeniden denenir; her deneme
+   *   taze bir transaction'dır. MAX deneme sonra hata fırlatılır (fail-closed).
+   * - E-posta çakışması → { emailExists: true } döner (çağıran rota bunu
+   *   mevcut hesapla AYNI şablon yanıta çevirir; hesap varlığı sızmaz).
+   *
+   * NOT: E-posta doğrulama sistemi kaldırıldığı için hesap doğrudan aktif
+   * oluşturulur (emailVerified: true) — kullanıcı kayıt sonrası hemen giriş yapabilir.
+   */
+  async createUserWithPin(input: {
     ad: string;
     soyad: string;
     telefon: string;
     email: string;
     passwordHash: string;
-    gizliNesne: string;
-    anneAdiSonIki: string;
-    telefonSonDort: string;
+    gizliIconId: string;
     role?: string;
-  }) {
+  }): Promise<{ user: typeof users.$inferSelect; pin: string } | { emailExists: true }> {
     await requireDb();
-    const rows = await db!
-      .insert(users)
-      .values({
-        ad: input.ad,
-        soyad: input.soyad,
-        telefon: input.telefon,
-        email: input.email.toLowerCase(),
-        passwordHash: input.passwordHash,
-        gizliNesne: input.gizliNesne,
-        anneAdiSonIki: input.anneAdiSonIki,
-        telefonSonDort: input.telefonSonDort,
-        emailVerified: false,
-        role: input.role ?? "user",
-        plan: "free",
-        status: "active",
-      })
-      .returning();
-    return rows[0];
+    for (let deneme = 0; deneme < PIN_MAX_DENEME; deneme++) {
+      const pin = generateRecoveryPin();
+      const pinHash = await hashPassword(pin);
+      const uniqueKey = pinUniqueKey(pin); // AUTH_SECRET/PIN_HMAC_SECRET yoksa throw (fail-closed)
+      try {
+        const user = await db!.transaction(async (tx) => {
+          const [u] = await tx
+            .insert(users)
+            .values({
+              ad: input.ad,
+              soyad: input.soyad,
+              telefon: input.telefon,
+              email: input.email.toLowerCase(),
+              passwordHash: input.passwordHash,
+              gizliIconId: input.gizliIconId,
+              emailVerified: true,
+              role: input.role ?? "user",
+              plan: "free",
+              status: "active",
+            })
+            .returning();
+          await tx.insert(recoveryPins).values({
+            userId: u.id,
+            pinHash,
+            pinUniqueKey: uniqueKey,
+          });
+          return u;
+        });
+        return { user, pin };
+      } catch (err) {
+        const constraint = uniqueViolationConstraint(err);
+        if (constraint === PIN_UNIQUE_INDEX) {
+          // PIN başka bir hesapta zaten var → YENİ PIN üret ve tekrar dene (eşzamanlılık güvenliği)
+          continue;
+        }
+        if (constraint === USERS_EMAIL_CONSTRAINT) {
+          // Eşzamanlı kayıtta e-posta çakışması → mevcut hesap şablonu
+          return { emailExists: true };
+        }
+        throw err;
+      }
+    }
+    // 12 denemede bile benzersiz PIN üretilemedi (pratikte imkânsız) — PIN'siz hesap YARATMA
+    throw new Error("pin_generation_failed");
   },
 
   async updateUser(id: string, patch: Partial<{
     emailVerified: boolean;
     role: string;
     status: string;
+    plan: string;
     lockedUntil: Date | null;
     failedLoginAttempts: number;
     lastLoginAt: Date | null;
@@ -155,37 +222,9 @@ export const authDb = {
     await db!.delete(userSessions).where(lt(userSessions.expiresAt, new Date()));
   },
 
-  // ---------- Email Verification (token'lar hash'li saklanır) ----------
-  async createEmailVerification(userId: string, tokenHash: string, expiresAt: Date) {
-    await requireDb();
-    const rows = await db!
-      .insert(emailVerifications)
-      .values({ userId, token: tokenHash, expiresAt })
-      .returning();
-    return rows[0];
-  },
-
-  async getEmailVerification(tokenHash: string) {
-    await requireDb();
-    const rows = await db!
-      .select()
-      .from(emailVerifications)
-      .where(eq(emailVerifications.token, tokenHash))
-      .limit(1);
-    return rows[0] ?? null;
-  },
-
-  async markEmailVerified(tokenHash: string) {
-    await requireDb();
-    const row = await db!
-      .update(emailVerifications)
-      .set({ verifiedAt: new Date() })
-      .where(eq(emailVerifications.token, tokenHash))
-      .returning({ userId: emailVerifications.userId });
-    return row[0]?.userId ?? null;
-  },
-
   // ---------- Recovery PIN ----------
+  // (E-posta doğrulama yardımcıları kaldırıldı — sistem tamamen iptal edildi.)
+
   async getRecoveryPin(userId: string) {
     await requireDb();
     const rows = await db!
@@ -196,22 +235,55 @@ export const authDb = {
     return rows[0] ?? null;
   },
 
-  async createOrUpdateRecoveryPin(userId: string, pinHash: string) {
+  /**
+   * Yeni BENZERSİZ kurtarma PIN'i üretir ve kullanıcıya atar (eski PIN geçersiz olur).
+   * Yönetici PIN yenileme akışı için. Çakışma (23505) oluşursa yeni PIN denenir
+   * (UNIQUE indeks DB seviyesinde garanti). Başarılı PIN YALNIZCA dönüş değeridir;
+   * DB'de Argon2id hash + HMAC benzersizlik anahtarı saklanır.
+   */
+  async rotateRecoveryPin(userId: string): Promise<string> {
     await requireDb();
-    const existing = await this.getRecoveryPin(userId);
-    if (existing) {
-      const rows = await db!
-        .update(recoveryPins)
-        .set({ pinHash, attempts: 0, lockedUntil: null, updatedAt: new Date() })
-        .where(eq(recoveryPins.userId, userId))
-        .returning();
-      return rows[0];
+    for (let deneme = 0; deneme < PIN_MAX_DENEME; deneme++) {
+      const pin = generateRecoveryPin();
+      const pinHash = await hashPassword(pin);
+      const uniqueKey = pinUniqueKey(pin);
+      try {
+        const existing = await this.getRecoveryPin(userId);
+        if (existing) {
+          await db!
+            .update(recoveryPins)
+            .set({ pinHash, pinUniqueKey: uniqueKey, attempts: 0, lockedUntil: null, updatedAt: new Date() })
+            .where(eq(recoveryPins.userId, userId));
+        } else {
+          await db!
+            .insert(recoveryPins)
+            .values({ userId, pinHash, pinUniqueKey: uniqueKey });
+        }
+        return pin;
+      } catch (err) {
+        if (uniqueViolationConstraint(err) === PIN_UNIQUE_INDEX) continue; // çakışma → yeni PIN
+        throw err;
+      }
     }
-    const rows = await db!
-      .insert(recoveryPins)
-      .values({ userId, pinHash })
-      .returning();
-    return rows[0];
+    throw new Error("pin_generation_failed");
+  },
+
+  /**
+   * Göç öncesi (pin_unique_key NULL olan) eski PIN kaydına benzersizlik anahtarını
+   * GERİYE DÖNÜK ekler. Kullanıcı PIN'i kurtarma akışında doğruladığında çağrılır —
+   * o anda ham PIN bellekte olduğu için HMAC anahtarı üretilebilir.
+   * Çakışma varsa sessizce atlanır (kurtarma akışını ASLA engellemez).
+   */
+  async backfillPinUniqueKey(userId: string, pin: string) {
+    await requireDb();
+    try {
+      await db!
+        .update(recoveryPins)
+        .set({ pinUniqueKey: pinUniqueKey(pin), updatedAt: new Date() })
+        .where(and(eq(recoveryPins.userId, userId), isNull(recoveryPins.pinUniqueKey)));
+    } catch {
+      /* benzersizlik çakışması vb. — anahtar boş kalır, akış devam eder */
+    }
   },
 
   async incrementPinAttempts(userId: string) {

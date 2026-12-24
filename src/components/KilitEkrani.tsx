@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
 import { LEMON_DIRECT_URL } from "@/lib/billing";
+import { POLAR_DIRECT_LINKS, POLAR_PRICES, POLAR_PLAN_LABELS } from "@/lib/polar-public";
 import { I } from "./ui-icon";
 
 export function KilitEkrani({ trialLeft, email, businessName }: { trialLeft: number; email: string; businessName: string }) {
@@ -53,6 +54,15 @@ export function KilitEkrani({ trialLeft, email, businessName }: { trialLeft: num
         >
           {busy ? "…" : t("kilit_btn")}
         </button>
+        {/* Alternatif tarifeler (global + Naija özel) — ana buton varsayılan tarife ile devam eder */}
+        <div className="mt-3 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] text-slate-400">
+          <a href={POLAR_DIRECT_LINKS.monthly} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center hover:text-teal-600 underline underline-offset-4">
+            {POLAR_PLAN_LABELS.monthly.en} · ${POLAR_PRICES.monthly}/ay
+          </a>
+          <a href={POLAR_DIRECT_LINKS.naija} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-9 items-center hover:text-teal-600 underline underline-offset-4">
+            {POLAR_PLAN_LABELS.naija.en} · ${POLAR_PRICES.naija} ({POLAR_PLAN_LABELS.naija.oneTime ? "tek seferlik" : "/ay"})
+          </a>
+        </div>
         <a href="/cikis" className="mx-auto mt-3 inline-flex min-h-11 items-center gap-1 text-xs text-slate-500 underline sm:min-h-0">
           <I name="close" size={12} /> {t("kilit_alt")}
         </a>

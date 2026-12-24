@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS users (
   email TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
   gizli_nesne TEXT NOT NULL DEFAULT '',
+  gizli_icon_id TEXT NOT NULL DEFAULT '',
   anne_adi_son_iki TEXT NOT NULL DEFAULT '',
   telefon_son_dort TEXT NOT NULL DEFAULT '',
   email_verified BOOLEAN NOT NULL DEFAULT FALSE,
@@ -33,24 +34,24 @@ CREATE TABLE IF NOT EXISTS user_sessions (
   ip_address TEXT NOT NULL DEFAULT ''
 );
 
-CREATE TABLE IF NOT EXISTS email_verifications (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  token TEXT NOT NULL UNIQUE,
-  expires_at TIMESTAMP NOT NULL,
-  created_at TIMESTAMP NOT NULL DEFAULT NOW(),
-  verified_at TIMESTAMP
-);
+-- NOT: email_verifications tablosu KALDIRILDI (e-posta doğrulama sistemi kaldırıldı).
+-- Eski kurulumlarda tablo fiziksel olarak kalabilir; hiçbir kod artık kullanmaz.
 
 CREATE TABLE IF NOT EXISTS recovery_pins (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   pin_hash TEXT NOT NULL,
+  -- HMAC-SHA256 benzersizlik anahtarı: aynı 6 haneli PIN iki hesaba atanamaz (DB garantisi).
+  -- Göç öncesi eski kayıtlarda NULL; ilk kurtarmada backfill edilir.
+  pin_unique_key TEXT,
   attempts INTEGER NOT NULL DEFAULT 0,
   locked_until TIMESTAMP,
   created_at TIMESTAMP NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMP NOT NULL DEFAULT NOW()
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS recovery_pins_pin_unique_key_uq
+  ON recovery_pins(pin_unique_key);
 
 CREATE TABLE IF NOT EXISTS password_reset_tokens (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -106,8 +107,6 @@ CREATE TABLE IF NOT EXISTS security_audit_logs (
 CREATE INDEX IF NOT EXISTS users_email_idx ON users(email);
 CREATE INDEX IF NOT EXISTS user_sessions_user_id_idx ON user_sessions(user_id);
 CREATE INDEX IF NOT EXISTS user_sessions_token_idx ON user_sessions(token);
-CREATE INDEX IF NOT EXISTS email_verifications_user_id_idx ON email_verifications(user_id);
-CREATE INDEX IF NOT EXISTS email_verifications_token_idx ON email_verifications(token);
 CREATE INDEX IF NOT EXISTS recovery_pins_user_id_idx ON recovery_pins(user_id);
 CREATE INDEX IF NOT EXISTS password_reset_tokens_user_id_idx ON password_reset_tokens(user_id);
 CREATE INDEX IF NOT EXISTS admin_recovery_tokens_user_id_idx ON admin_recovery_tokens(user_id);

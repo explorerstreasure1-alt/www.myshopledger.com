@@ -83,7 +83,10 @@ export const users = pgTable("users", {
   telefon: text("telefon").notNull().default(""),
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
+  /** Eski (metin tabanlı) gizli nesne — yalnızca geriye uyumluluk için durur; yeni kayıtlarda boş. */
   gizliNesne: text("gizli_nesne").notNull().default(""),
+  /** Yeni gizli simge kimliği (icon_id) — bkz. src/lib/gizli-simgeler.ts. Görünen görsel değil, sabit kimlik. */
+  gizliIconId: text("gizli_icon_id").notNull().default(""),
   anneAdiSonIki: text("anne_adi_son_iki").notNull().default(""),
   telefonSonDort: text("telefon_son_dort").notNull().default(""),
   emailVerified: boolean("email_verified").notNull().default(false),
@@ -110,23 +113,23 @@ export const userSessions = pgTable("user_sessions", {
   ipAddress: text("ip_address").notNull().default(""),
 });
 
-export const emailVerifications = pgTable("email_verifications", {
-  id: uuid("id").primaryKey().defaultRandom(),
-  userId: uuid("user_id")
-    .notNull()
-    .references(() => users.id, { onDelete: "cascade" }),
-  token: text("token").notNull().unique(),
-  expiresAt: timestamp("expires_at", { mode: "date" }).notNull(),
-  createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),
-  verifiedAt: timestamp("verified_at", { mode: "date" }),
-});
+// NOT: emailVerifications şeması kaldırıldı — e-posta doğrulama sistemi tamamen iptal edildi.
+// Eski veritabanlarındaki fiziksel tabloya dokunulmaz; hiçbir kod artık kullanmaz.
 
 export const recoveryPins = pgTable("recovery_pins", {
   id: uuid("id").primaryKey().defaultRandom(),
   userId: uuid("user_id")
     .notNull()
     .references(() => users.id, { onDelete: "cascade" }),
+  /** PIN'in Argon2id hash'i — doğrulama için. Düz metin ASLA saklanmaz. */
   pinHash: text("pin_hash").notNull(),
+  /**
+   * Benzersizlik anahtarı: HMAC-SHA256(secret, "recovery-pin:<pin>"). Deterministik olduğundan
+   * aynı PIN her zaman aynı anahtarı üretir; UNIQUE indeks aynı PIN'in iki hesaba atanmasını
+   * VERİTABANI SEVİYESİNDE engeller. Eski (göç öncesi) kayıtlarda NULL'dur (indeks NULL'ları
+   * benzersiz saymaz); kullanıcı PIN'i ilk kurtarmada doğrulayınca geriye dönük eklenir.
+   */
+  pinUniqueKey: text("pin_unique_key"),
   attempts: integer("attempts").notNull().default(0),
   lockedUntil: timestamp("locked_until", { mode: "date" }),
   createdAt: timestamp("created_at", { mode: "date" }).notNull().defaultNow(),

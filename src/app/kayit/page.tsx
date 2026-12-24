@@ -2,54 +2,58 @@
 
 import { useState } from "react";
 import Link from "next/link";
-
-const GIZLI_NESNE_SECENEKLERI = ["Saat", "Yüzük", "Anahtar", "Kalem", "Kitap", "Bileklik", "Diğer"];
+import { GizliSimgeSecici } from "@/components/gizli-simge";
 
 const HATA_METINLERI: Record<string, string> = {
-  all_fields_required: "Tüm alanları doldurun.",
+  all_fields_required: "Tüm alanları doldurun ve bir gizli simge seçin.",
   passwords_do_not_match: "Şifreler eşleşmiyor.",
   password_too_short: "Şifre en az 8 karakter olmalı.",
   password_too_long: "Şifre çok uzun.",
-  invalid_secret_object: "Geçersiz gizli nesne seçimi.",
-  mother_name_too_short: "Anne adı en az 2 harf olmalı.",
-  invalid_phone_last_four: "Telefonun son 4 hanesi rakam olmalı.",
+  invalid_secret_icon: "Geçersiz gizli simge seçimi. Galeriden bir sembol seçin.",
   invalid_email: "Geçersiz e-posta adresi.",
   rate_limited: "Çok fazla kayıt denemesi yaptınız. Lütfen biraz bekleyip tekrar deneyin.",
   auth_not_configured: "Kimlik doğrulama yapılandırılmamış (DATABASE_URL eksik). Sunucu yöneticisiyle iletişime geçin.",
-  server_error: "Sunucu hatası. Lütfen tekrar deneyin.",
+  server_error: "Kayıt tamamlanamadı. Lütfen tekrar deneyin.",
 };
 
+/**
+ * KAYIT SAYFASI (talimat §1-§4)
+ * =============================
+ * - E-posta doğrulama adımı YOKTUR: hesap anında oluşturulur, kullanıcı PIN'i
+ *   kaydettikten sonra doğrudan giriş yapabilir.
+ * - Gizli simge seçimi ZORUNLUDUR: yalnızca çizim/ikon galerisi (metin/emoji yok).
+ *   Seçim yapılmadan kayıt tamamlanamaz; seçilen sembelin sabit icon_id'si gönderilir.
+ * - Başarılı kayıt sonrası 6 haneli PIN YALNIZCA BİR KEZ gösterilir: büyük ve
+ *   okunaklı, kopyalama butonlu, "kaydettim" onay kutucuklu bilgilendirme ekranı.
+ * - Hesap varlığı sızmaz: e-posta zaten kayıtlıysa aynı akış, PIN'siz yanıtla
+ *   genel bir bilgilendirme gösterilir.
+ */
 export default function KayitPage() {
-  const [step, setStep] = useState<"form" | "pin" | "pending" | "done">("form");
+  const [step, setStep] = useState<"form" | "pin" | "existing">("form");
   const [form, setForm] = useState({
     ad: "", soyad: "", telefon: "", email: "", password: "", passwordConfirm: "",
-    gizliNesne: "Diğer", anneAdi: "", telefonSonDort: "",
+    gizliIconId: "",
   });
   const [busy, setBusy] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
   const [recoveryPin, setRecoveryPin] = useState("");
   const [pinCopied, setPinCopied] = useState(false);
   const [pinAcknowledged, setPinAcknowledged] = useState(false);
-  const [devVerificationUrl, setDevVerificationUrl] = useState<string | null>(null);
-  const [emailFailed, setEmailFailed] = useState(false);
 
   const setField = (k: string, v: string) =>
     setForm((p) => ({ ...p, [k]: v }));
 
   async function kayitOl() {
     const {
-      ad, soyad, telefon, email, password, passwordConfirm,
-      gizliNesne, anneAdi, telefonSonDort,
+      ad, soyad, telefon, email, password, passwordConfirm, gizliIconId,
     } = form;
 
-    if (!ad || !soyad || !telefon || !email || !password || !passwordConfirm || !gizliNesne || !anneAdi || !telefonSonDort) {
+    if (!ad || !soyad || !telefon || !email || !password || !passwordConfirm) {
       setHata("Tüm alanları doldurun."); return;
     }
+    if (!gizliIconId) { setHata("Galeriden bir gizli simge seçin."); return; }
     if (password !== passwordConfirm) { setHata("Şifreler eşleşmiyor."); return; }
     if (password.length < 8) { setHata("Şifre en az 8 karakter olmalı."); return; }
-    if (!GIZLI_NESNE_SECENEKLERI.includes(gizliNesne)) { setHata("Geçersiz gizli nesne."); return; }
-    if (anneAdi.trim().length < 2) { setHata("Anne adı en az 2 harf olmalı."); return; }
-    if (!/^\d{4}$/.test(telefonSonDort)) { setHata("Telefonun son 4 hanesi rakam olmalı."); return; }
 
     setBusy(true);
     setHata(null);
@@ -59,7 +63,7 @@ export default function KayitPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ad: ad.trim(), soyad: soyad.trim(), telefon: telefon.trim(), email: email.trim().toLowerCase(),
-          password, passwordConfirm, gizliNesne, anneAdi: anneAdi.trim(), telefonSonDort,
+          password, passwordConfirm, gizliIconId,
         }),
       });
       const json = await res.json();
@@ -67,16 +71,13 @@ export default function KayitPage() {
         setHata(HATA_METINLERI[json.error] || "Kayıt başarısız. Lütfen tekrar deneyin.");
         return;
       }
-      // Geliştirici modu: SMTP yoksa doğrulama bağlantısı burada gösterilir
-      setDevVerificationUrl(json.devVerificationUrl || null);
-      setEmailFailed(json.emailMode === "failed");
       if (json.recoveryPin) {
-        // Yeni kullanıcı: 6 haneli kurtarma PIN'i yalnızca bir kez gösterilir
+        // Yeni kullanıcı: 6 haneli PIN yalnızca bir kez gösterilir
         setRecoveryPin(json.recoveryPin);
         setStep("pin");
       } else {
-        // E-posta zaten kayıtlıysa aynı akış (varlık ifşa edilmez)
-        setStep("pending");
+        // E-posta zaten kayıtlıysa aynı akış (hesap varlığı ifşa edilmez)
+        setStep("existing");
       }
     } catch (err) {
       setHata(err instanceof Error ? err.message : "Sunucu hatası.");
@@ -121,12 +122,6 @@ export default function KayitPage() {
               placeholder="E-posta adresi" className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-base outline-none focus:border-teal-600 sm:text-sm"
             />
             <input
-              autoComplete="off" required
-              value={form.anneAdi} onChange={(e) => setField("anneAdi", e.target.value)}
-              placeholder="Anne adının son 2 harfi" className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-base outline-none focus:border-teal-600 sm:text-sm"
-              maxLength={2}
-            />
-            <input
               autoComplete="new-password" required type="password" minLength={8}
               value={form.password} onChange={(e) => setField("password", e.target.value)}
               placeholder="Şifre (en az 8 karakter)" className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-base outline-none focus:border-teal-600 sm:text-sm"
@@ -136,24 +131,29 @@ export default function KayitPage() {
               value={form.passwordConfirm} onChange={(e) => setField("passwordConfirm", e.target.value)}
               placeholder="Şifre tekrar" className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-base outline-none focus:border-teal-600 sm:text-sm"
             />
-            <select
-              required
-              value={form.gizliNesne} onChange={(e) => setField("gizliNesne", e.target.value)}
-              className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-base outline-none focus:border-teal-600 sm:text-sm bg-white"
-            >
-              {GIZLI_NESNE_SECENEKLERI.map((o) => (
-                <option key={o} value={o}>{o}</option>
-              ))}
-            </select>
-            <input
-              autoComplete="off" required
-              value={form.telefonSonDort} onChange={(e) => setField("telefonSonDort", e.target.value)}
-              placeholder="Telefonun son 4 hanesi" className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-base outline-none focus:border-teal-600 sm:text-sm"
-              maxLength={4} inputMode="numeric"
-            />
+
+            {/* GİZLİ SİMGE SEÇİMİ — yalnızca çizim/ikon galerisi (metin/emoji yok) */}
+            <div className="mt-1">
+              <p className="mb-1.5 text-xs font-semibold text-slate-600">
+                Gizli simgenizi seçin <span className="text-rose-600">*</span>
+              </p>
+              <p className="mb-2 text-[11px] leading-relaxed text-slate-400">
+                Bu sembol yalnızca sizde kalır: hesabınızı kurtarırken ve şifrenizi değiştirirken
+                sorulacak olan gizli sembolünüzdür.
+              </p>
+              <GizliSimgeSecici
+                value={form.gizliIconId}
+                onChange={(id) => setField("gizliIconId", id)}
+                disabled={busy}
+              />
+              {!form.gizliIconId ? (
+                <p className="mt-1 text-[11px] text-amber-700">Devam etmek için bir sembol seçin.</p>
+              ) : null}
+            </div>
+
             <button
-              type="submit" disabled={busy}
-              className="min-h-12 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+              type="submit" disabled={busy || !form.gizliIconId}
+              className="mt-2 min-h-12 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
             >
               {busy ? "Oluşturuluyor…" : "Hesabı Oluştur"}
             </button>
@@ -168,64 +168,65 @@ export default function KayitPage() {
       {step === "pin" && (
         <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-4 shadow-xl sm:p-6 text-center">
           <p className="text-center text-xs font-bold uppercase tracking-[0.2em] text-teal-700">Shop Ledger</p>
-          <h1 className="mt-2 text-2xl font-extrabold">Hesap Kurtarma Kodunuz</h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Bu kod hesabınıza tekrar erişebilmeniz için oluşturulmuştur. Lütfen kodunuzu güvenli bir yerde saklayın. Kodunuzu kimseyle paylaşmayın.
+          <h1 className="mt-2 text-2xl font-extrabold">Hesabınız Hazır — 6 Haneli PIN&apos;iniz</h1>
+          <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+            Bu PIN, hesabınızı <span className="font-semibold">kurtarmak</span> ve{" "}
+            <span className="font-semibold">şifrenizi değiştirmek</span> için kullanılır
+            (gizli simgenizle birlikte sorulur). Lütfen güvenli bir yere kaydedin ve kimseyle paylaşmayın.
           </p>
+
+          {/* PIN büyük ve okunaklı gösterilir — yalnızca bu ekranda, bir kez */}
           <div className="mt-6 flex items-center justify-center gap-2">
-            <span className="text-3xl font-mono font-bold text-slate-900 tracking-widest bg-slate-100 px-4 py-2 rounded-xl border border-slate-200">{recoveryPin}</span>
+            <span className="rounded-xl border border-slate-200 bg-slate-100 px-4 py-2 font-mono text-3xl font-bold tracking-widest text-slate-900">
+              {recoveryPin}
+            </span>
             <button onClick={copyPin} className="min-h-11 rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-600 hover:bg-slate-50">
               {pinCopied ? "Kopyalandı ✓" : "Kopyala"}
             </button>
           </div>
-          <p className="mt-2 text-[11px] text-amber-700">Bu kod yalnızca şu an gösterilir. Başka bir sayfa açamazsınız.</p>
-          <label className="mt-4 inline-flex items-center gap-2 cursor-pointer text-sm text-slate-600 select-none">
+          <p className="mt-2 text-[11px] text-amber-700">
+            Bu PIN yalnızca şu an gösterilir. Daha önce hiç gösterilmemişti ve bir daha açık şekilde görüntülenemez.
+          </p>
+
+          <label className="mt-4 inline-flex cursor-pointer items-center gap-2 text-sm text-slate-600 select-none">
             <input
               type="checkbox"
               checked={pinAcknowledged}
               onChange={(e) => setPinAcknowledged(e.target.checked)}
               className="rounded border-slate-300 text-teal-600 focus:ring-teal-500"
             />
-            Kodu güvenli bir yerde sakladım
+            PIN&apos;i güvenli bir yere kaydettiğimi onaylıyorum
           </label>
-          <button
-            disabled={!pinAcknowledged}
-            onClick={() => setStep("pending")}
-            className={`mt-5 min-h-12 w-full rounded-xl px-4 py-2.5 text-sm font-semibold disabled:opacity-50 disabled:cursor-not-allowed ${
-              pinAcknowledged ? "bg-slate-900 text-white" : "bg-slate-100 text-slate-400"
+
+          <Link
+            href="/giris"
+            aria-disabled={!pinAcknowledged}
+            onClick={(e) => { if (!pinAcknowledged) e.preventDefault(); }}
+            className={`mt-5 block min-h-12 w-full rounded-xl px-4 py-2.5 text-sm font-semibold ${
+              pinAcknowledged
+                ? "bg-slate-900 text-white hover:bg-slate-800"
+                : "cursor-not-allowed bg-slate-100 text-slate-400"
             }`}
           >
-            Anladım, devam et
-          </button>
+            Anladım, giriş sayfasına geç
+          </Link>
         </div>
       )}
 
-      {step === "pending" && (
+      {step === "existing" && (
         <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-4 shadow-xl sm:p-6 text-center">
           <p className="text-center text-xs font-bold uppercase tracking-[0.2em] text-teal-700">Shop Ledger</p>
-          <h1 className="mt-2 text-2xl font-extrabold">E-postanızı Doğrulayın</h1>
-          <p className="mt-2 text-sm text-slate-600">
-            Hesabınızı etkinleştirmek için gönderdiğimiz doğrulama bağlantısına tıklayın. Doğrulama tamamlanmadan giriş yapamazsınız.
+          <h1 className="mt-2 text-2xl font-extrabold">Kayıt Tamamlanamadı</h1>
+          <p className="mt-2 text-sm text-slate-600 leading-relaxed">
+            Bu e-posta ile bir hesap zaten kayıtlı olabilir ya da işlem şu an tamamlanamadı.
+            Giriş yapmayı veya şifre kurtarmayı deneyebilirsiniz.
           </p>
-          {emailFailed ? (
-            <p className="mt-3 rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700 ring-1 ring-rose-200">
-              Doğrulama e-postası gönderilemedi. Sunucu yöneticisiyle iletişime geçin.
-            </p>
-          ) : null}
-
-          {devVerificationUrl ? (
-            <div className="mt-4 rounded-2xl bg-amber-50 p-4 text-left ring-1 ring-amber-200">
-              <p className="text-xs font-bold text-amber-800">Geliştirici modu — gerçek e-posta gönderilmedi</p>
-              <p className="mt-1 text-[11px] text-amber-700">SMTP yapılandırılmadığı için doğrulama bağlantısı burada gösteriliyor:</p>
-              <a href={devVerificationUrl} className="mt-2 block break-all rounded-xl bg-white px-3 py-2 text-xs text-teal-700 underline ring-1 ring-amber-200">
-                {devVerificationUrl}
-              </a>
-            </div>
-          ) : null}
-
           <div className="mt-6 grid gap-2">
             <Link href="/giris" className="min-h-12 w-full rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">
               Giriş Sayfasına Geç
+            </Link>
+            <Link href="/sifre-unuttum" className="min-h-12 w-full rounded-xl border border-slate-300 px-4 py-2.5 text-sm font-semibold text-slate-700 hover:bg-slate-50">
+              Şifremi Unuttum
             </Link>
           </div>
         </div>
