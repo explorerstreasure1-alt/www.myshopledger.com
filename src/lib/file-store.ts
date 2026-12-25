@@ -1,5 +1,6 @@
 ﻿import { promises as fs } from "node:fs";
 import path from "node:path";
+import os from "node:os";
 import type { Ayarlar, Kayit, SohbetMesaji } from "./types";
 import { addDays, addMonths, round2, toISODate } from "./format";
 
@@ -37,10 +38,20 @@ function legacyDir(): string {
   return path.join(process.cwd(), "data");
 }
 
-/** Birincil veri klasörü (dışarıda). */
+/**
+ * Birincil veri klasörü (dışarıda).
+ * ÖNCELİK: VERILER_DIZIN > Windows %APPDATA% > (Linux/serverless) os.tmpdir() > <proje>/data
+ * NOT (production fix): Vercel gibi serverless ortamlarda APPDATA yoktur ve
+ * <proje>/data (= /var/task/data) SALT-OKUNURdur. Eski davranışla mkdir throw
+ * edip getInitData → /app Server Component render hatasına yol açıyordu.
+ * os.tmpdir() (Vercel'de /tmp) yazılabilir olduğu için oraya düşülür.
+ */
 export function getDataDir(): string {
   if (process.env.VERILER_DIZIN) return process.env.VERILER_DIZIN;
-  return appDataDir() ?? legacyDir();
+  if (process.platform === "win32") {
+    return appDataDir() ?? legacyDir();
+  }
+  return path.join(os.tmpdir(), "TailorLedger", "data");
 }
 
 export function getBackupDir(): string {
@@ -151,10 +162,30 @@ function migrateOnce(): Promise<void> {
   return migratePromise;
 }
 
-async function ensureDirs() {
-  await migrateOnce();
-  await fs.mkdir(dataDir(), { recursive: true });
-  await fs.mkdir(backupDir(), { recursive: true });
+let dirsState: boolean | null = null;
+
+/**
+ * Dizinleri hazırlar. SALT-OKUNUR ortamlarda (Vercel /var/task gibi) veya
+ * izin hatalarında HİÇBİR ZAMAN throw etmez: false döner ve çağıranlar
+ * yazma denemez (bellek moduna geçerler). Sonuç süreç boyunca önbelleklenir.
+ * KRİTİK: fileGetAll → getInitData → /app Server Component zincirinin
+ * çökmemesinin birinci garantiaşıdır.
+ */
+async function ensureDirs(): Promise<boolean> {
+  if (dirsState !== null) return dirsState;
+  try {
+    await migrateOnce();
+    await fs.mkdir(dataDir(), { recursive: true });
+    await fs.mkdir(backupDir(), { recursive: true });
+    dirsState = true;
+  } catch (err) {
+    console.warn(
+      "[hafiza] Veri dizini kullanılamıyor (", dataDir(), "):",
+      (err as Error)?.message, "— bellek moduna geçiliyor (sayfa çizimi devam eder)."
+    );
+    dirsState = false;
+  }
+  return dirsState;
 }
 
 async function readJson<T>(name: string, fallback: T): Promise<T> {
@@ -310,7 +341,7 @@ function seedMesaj(): SohbetMesaji[] {
 }
 
 export async function fileGetAll(): Promise<{ kayitlar: Kayit[]; ayarlar: Ayarlar; mesajlar: SohbetMesaji[] }> {
-  await ensureDirs();
+  const yazilabilir = await ensureDirs(); // throw ETMEZ — salt-okunur ortamda false
   const today = toISODate();
   let kayitlar = await readJson<Kayit[] | null>("kayitlar.json", null);
   let ayarlar = await readJson<Ayarlar | null>("ayarlar.json", null);
@@ -340,12 +371,17 @@ export async function fileGetAll(): Promise<{ kayitlar: Kayit[]; ayarlar: Ayarla
     mesajlar = seedMesaj();
     yaz = true;
   }
-  if (yaz) {
-    await Promise.all([
-      writeJsonAtomic("kayitlar.json", kayitlar),
-      writeJsonAtomic("ayarlar.json", ayarlar),
-      writeJsonAtomic("sohbet.json", mesajlar),
-    ]);
+  if (yaz && yazilabilir) {
+    // Yazma başarısız olsa bile VERİYİ döndür (bellek modu) — sayfalar asla çökmez.
+    try {
+      await Promise.all([
+        writeJsonAtomic("kayitlar.json", kayitlar),
+        writeJsonAtomic("ayarlar.json", ayarlar),
+        writeJsonAtomic("sohbet.json", mesajlar),
+      ]);
+    } catch (err) {
+      console.warn("[hafiza] Dosya yazımı başarısız — bellek modunda devam:", (err as Error)?.message);
+    }
   }
   const sirali = [...kayitlar].sort((a, b) => a.tarih.localeCompare(b.tarih));
   // Sohbet hafızası: dosyada son 500 mesaj korunur (fileSaveMesajlar/fileSaveAll mirror),
@@ -353,6 +389,20 @@ export async function fileGetAll(): Promise<{ kayitlar: Kayit[]; ayarlar: Ayarla
   // durur ve yedeklere dahil olur, sadece fileGetAll ile okunmaz.
   const sonMesajlar = mesajlar.slice(-200);
   return { kayitlar: sirali, ayarlar, mesajlar: sonMesajlar };
+}
+
+/**
+ * SON ÇARE: dosya katmanı tamamen kullanılamıyorsa (salt-okunur FS + DB yok)
+ * bellekte varsayılan verilerle ÇİZİM yapılır — Server Component render'ı
+ * asla kırılmaz. (getInitData fallback'i ve /app sayfası bunu kullanır.)
+ */
+export function bellekVarsayilanlari(): { kayitlar: Kayit[]; ayarlar: Ayarlar; mesajlar: SohbetMesaji[] } {
+  const today = toISODate();
+  return {
+    kayitlar: seedKayitlar(today),
+    ayarlar: seedAyarlar(today),
+    mesajlar: seedMesaj(),
+  };
 }
 
 export async function fileSaveAll(

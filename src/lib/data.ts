@@ -7,6 +7,7 @@ import type { Ayarlar, AktifZiyaret, InitData, Kayit, KayitGirdi, Kategori, Must
 import { addDays, addMonths, num, round2, toISODate } from "./format";
 import { KATEGORILER, KATEGORI_ESKI } from "./types";
 import {
+  bellekVarsayilanlari,
   fileGetAll,
   fileSaveAll,
   fileSaveAyarlar,
@@ -194,7 +195,17 @@ export async function getInitData(): Promise<InitData> {
       void mirrorToFile(data.kayitlar, data.ayarlar, data.mesajlar);
       return data;
     },
-    async () => fileGetAll(),
+    // KRİTİK (production fix): dosya katmanı salt-okunur ortamda (Vercel) veya
+    // beklenmedik şekilde throw ederse bile getInitData ASLA reddetmez —
+    // aksi halde /app "Server Components render" hata sayfası gösterirdi.
+    async () => {
+      try {
+        return await fileGetAll();
+      } catch (err) {
+        console.warn("[hafiza] Dosya katmanı başarısız — bellek varsayılanları ile çiziliyor:", (err as Error)?.message);
+        return bellekVarsayilanlari();
+      }
+    },
   );
 }
 
