@@ -5,14 +5,14 @@ import { useT } from "@/lib/i18n";
 import { POLAR_DIRECT_LINKS, POLAR_PRICES, POLAR_PLAN_LABELS } from "@/lib/polar-public";
 import { I } from "./ui-icon";
 
-const LEMON_CHECKOUT_URL =
-  process.env.NEXT_PUBLIC_LEMON_CHECKOUT_URL ||
-  "https://projeai.lemonsqueezy.com/checkout/buy/28a3f3c5-4f04-4a74-98df-bc8e7caa1f82";
-
 export function Pricing() {
-  const { t } = useT();
+  const { t, locale } = useT();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+
+  // Dil-farkındalıklı tarife: Türkçe → Türkiye Özel ($3/ay), diğer diller → Global ($5/ay)
+  const planKey = locale.startsWith("tr") ? ("tr" as const) : ("monthly" as const);
+  const fiyat = POLAR_PRICES[planKey];
 
   async function goPro() {
     setBusy(true);
@@ -21,17 +21,17 @@ export function Pricing() {
       const res = await fetch("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({}),
+        body: JSON.stringify({ locale }),
       });
       const json = (await res.json()) as { ok: boolean; url?: string };
       if (json.ok && json.url) {
         window.location.href = json.url;
         return;
       }
-      // API yoksa direkt linke düş
-      window.location.href = LEMON_CHECKOUT_URL;
+      // API hata verirse dilden bağımsız güvenli yedek: Polar açık linki (LS DEĞİL)
+      window.location.href = POLAR_DIRECT_LINKS[planKey];
     } catch {
-      setMsg("Checkout failed — try again.");
+      window.location.href = POLAR_DIRECT_LINKS[planKey];
     } finally {
       setBusy(false);
     }
@@ -55,9 +55,9 @@ export function Pricing() {
         </a>
       </div>
       <div className="rounded-3xl border-2 border-slate-900 bg-slate-900 p-6 text-white shadow-xl">
-        <p className="text-sm font-semibold uppercase tracking-wider text-teal-300">{t("pro_plan")} · $3{t("per_month")}</p>
+        <p className="text-sm font-semibold uppercase tracking-wider text-teal-300">{t("pro_plan")} · ${fiyat}{t("per_month")}</p>
         <p className="mt-2 text-4xl font-bold">
-          $3<span className="text-base font-normal text-slate-300">{t("per_month")}</span>
+          ${fiyat}<span className="text-base font-normal text-slate-300">{t("per_month")}</span>
         </p>
         <ul className="mt-4 space-y-2 text-sm text-slate-200">
           <li className="flex items-center gap-2"><I name="check" size={14} /> {t("price_p1")}</li>

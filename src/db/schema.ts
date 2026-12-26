@@ -2,6 +2,7 @@
   boolean,
   date,
   integer,
+  jsonb,
   numeric,
   pgTable,
   text,
@@ -9,9 +10,17 @@
   uuid,
   varchar,
 } from "drizzle-orm/pg-core";
+import type { ServisParca } from "@/lib/types";
 
 export const kayitlar = pgTable("kayitlar", {
   id: uuid("id").primaryKey(),
+  /**
+   * Kiracı (tenant) kimliği — her satır bir kullanıcıya aittir.
+   * TİP nullable bırakıldı (eski data.ts kodu patlamasın diye); UYGULAMA katmanı
+   * (src/lib/user-data.ts) tüm sorgularda user_id = oturum userId filtresi uygular
+   * ve tüm yazımlarda user_id doldurur. İzolasyon sunucu tarafında bu katmandadır.
+   */
+  userId: uuid("user_id"),
   tarih: date("tarih", { mode: "string" }).notNull(),
   aciklama: text("aciklama").notNull(),
   kategori: varchar("kategori", { length: 50 }).notNull(),
@@ -42,14 +51,16 @@ export const ayarlar = pgTable("ayarlar", {
 
 export const sohbetMesajlari = pgTable("sohbet_mesajlari", {
   id: uuid("id").primaryKey(),
+  userId: uuid("user_id"),
   rol: varchar("rol", { length: 20 }).notNull(),
   icerik: text("icerik").notNull(),
   olusturmaZamani: timestamp("olusturma_zamani", { mode: "date" }).notNull(),
 });
 
-/** Müşteri kartı (EGZEL ARYA'dan taşındı, tek kiracılı yerelde business yok). */
+/** Müşteri kartı — kullanıcı başına izole (user_id), sektörler arasıORTAK müşteri listesi. */
 export const musteriler = pgTable("musteriler", {
   id: uuid("id").primaryKey(),
+  userId: uuid("user_id"),
   ad: text("ad").notNull(),
   soyad: text("soyad").notNull().default(""),
   telefon: text("telefon").notNull().default(""),
@@ -58,9 +69,10 @@ export const musteriler = pgTable("musteriler", {
   olusturmaZamani: timestamp("olusturma_zamani", { mode: "date" }).notNull(),
 });
 
-/** Ziyaret/sipariş satırı — müşterinin her gelişi. */
+/** Ziyaret/sipariş satırı — müşterinin her gelişi (terzi + kuru temizleme iş akışı). */
 export const ziyaretler = pgTable("ziyaretler", {
   id: uuid("id").primaryKey(),
+  userId: uuid("user_id"),
   musteriId: uuid("musteri_id").notNull(),
   hizmet: text("hizmet").notNull().default(""),
   tutar: numeric("tutar", { precision: 14, scale: 2 }).notNull().default("0"),
@@ -68,7 +80,96 @@ export const ziyaretler = pgTable("ziyaretler", {
   not: text("not").notNull().default(""),
   durum: varchar("durum", { length: 20 }).notNull().default("hazirlaniyor"),
   odenen: numeric("odenen", { precision: 14, scale: 2 }),
+  /** Bu ziyaretin ait olduğu sektör (terzi | kuru_temizleme). */
+  sector: varchar("sector", { length: 24 }).notNull().default("terzi"),
   olusturmaZamani: timestamp("olusturma_zamani", { mode: "date" }).notNull(),
+});
+
+/**
+ * KULLANICI BAŞINA AYARLAR — çok kiracılı modelde ayarlar kullanıcıya özeldir.
+ * (Eski tek satırlık `ayarlar` tablosu geriye uyumluluk için durur; yeni katman
+ * yalnızca bu tabloyu kullanır. user_id birincil anahtardır.)
+ */
+export const kullaniciAyarlar = pgTable("kullanici_ayarlar", {
+  userId: uuid("user_id").primaryKey(),
+  isletmeAdi: varchar("isletme_adi", { length: 200 }).notNull().default("My Shop"),
+  kiraTutari: numeric("kira_tutari", { precision: 14, scale: 2 }).notNull().default("0"),
+  kiraPeriyodu: integer("kira_periyodu").notNull().default(6),
+  aylikKiraKarsiligi: numeric("aylik_kira_karsiligi", { precision: 14, scale: 2 }).notNull().default("0"),
+  paraBirimi: varchar("para_birimi", { length: 10 }).notNull().default("USD"),
+  kiraSonrakiTarih: date("kira_sonraki_tarih", { mode: "string" }),
+  acilisBakiyesi: numeric("acilis_bakiyesi", { precision: 14, scale: 2 }).notNull().default("0"),
+  aiMotor: varchar("ai_motor", { length: 20 }).notNull().default("otomatik"),
+  ollamaModel: varchar("ollama_model", { length: 100 }).notNull().default("gemma3:4b"),
+  whatsappAlici: varchar("whatsapp_alici", { length: 30 }).notNull().default(""),
+  whatsappIsletme: varchar("whatsapp_isletme", { length: 30 }).notNull().default(""),
+  waSablonAlindi: text("wa_sablon_alindi").notNull().default(""),
+  waSablonHazir: text("wa_sablon_hazir").notNull().default(""),
+  googleYorumLink: text("google_yorum_link").notNull().default(""),
+  guncellemeZamani: timestamp("guncelleme_zamani", { mode: "date" }).notNull().defaultNow(),
+});
+
+/**
+ * TEKNİK SERVİS İŞ KAYDI — telefon/tablet/elektronik cihaz kabul-teslim takibi.
+ * Yalnızca teknik_servis sektörü kullanır; user_id NOT NULL (yeni tablo, geriye uyum yok).
+ */
+export const teknikServisIsleri = pgTable("teknik_servis_isleri", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  musteriId: uuid("musteri_id").notNull(),
+  cihazMarka: varchar("cihaz_marka", { length: 80 }).notNull().default(""),
+  cihazModel: varchar("cihaz_model", { length: 80 }).notNull().default(""),
+  /** IMEI veya seri numarası. */
+  seriNo: varchar("seri_no", { length: 60 }).notNull().default(""),
+  /** Müşterinin bildirdiği arıza. */
+  arizaBildirim: text("ariza_bildirim").notNull().default(""),
+  /** Teknik servisin arıza tespiti. */
+  arizaTespit: text("ariza_tespit").notNull().default(""),
+  /** Yapılacak işlem. */
+  yapilacakIslem: text("yapilacak_islem").notNull().default(""),
+  /** Kullanılan yedek parçalar: [{ ad, maliyet }] — JSON olarak saklanır. */
+  parcalar: jsonb("parcalar").$type<ServisParca[]>().notNull().default([]),
+  iscilikUcreti: numeric("iscilik_ucreti", { precision: 14, scale: 2 }).notNull().default("0"),
+  malzemeUcreti: numeric("malzeme_ucreti", { precision: 14, scale: 2 }).notNull().default("0"),
+  toplamUcret: numeric("toplam_ucret", { precision: 14, scale: 2 }).notNull().default("0"),
+  /** Kapora (alınan ön ödeme); kalan = toplam - kapora. */
+  kapora: numeric("kapora", { precision: 14, scale: 2 }).notNull().default("0"),
+  durum: varchar("durum", { length: 30 }).notNull().default("alindi"),
+  /** Garanti bilgisi: gün sayısı (0 = garanti yok). */
+  garantiGun: integer("garanti_gun").notNull().default(0),
+  garantiNot: text("garanti_not").notNull().default(""),
+  not: text("not").notNull().default(""),
+  kabulTarihi: date("kabul_tarihi", { mode: "string" }).notNull(),
+  teslimTarihi: date("teslim_tarihi", { mode: "string" }),
+  olusturmaZamani: timestamp("olusturma_zamani", { mode: "date" }).notNull().defaultNow(),
+  guncellemeZamani: timestamp("guncelleme_zamani", { mode: "date" }).notNull().defaultNow(),
+});
+
+/**
+ * AYAKKABI TAMİRİ İŞ KAYDI — ayakkabı kabul, tamir işlemi, ödeme ve teslimat takibi.
+ * Yalnızca ayakkabı sektörü kullanır; user_id NOT NULL.
+ */
+export const ayakkabiIsleri = pgTable("ayakkabi_isleri", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  userId: uuid("user_id").notNull(),
+  musteriId: uuid("musteri_id").notNull(),
+  /** Ayakkabı türü (ör. erkek ayakkabı, çizme, sneaker). */
+  ayakkabiTur: varchar("ayakkabi_tur", { length: 80 }).notNull().default(""),
+  marka: varchar("marka", { length: 80 }).notNull().default(""),
+  /** Yapılacak tamir işlemi (taban değişimi, dikiş, yapıştırma, boyama, bakım...). */
+  islem: varchar("islem", { length: 80 }).notNull().default(""),
+  aciklama: text("aciklama").notNull().default(""),
+  iscilikUcreti: numeric("iscilik_ucreti", { precision: 14, scale: 2 }).notNull().default("0"),
+  malzemeUcreti: numeric("malzeme_ucreti", { precision: 14, scale: 2 }).notNull().default("0"),
+  toplamUcret: numeric("toplam_ucret", { precision: 14, scale: 2 }).notNull().default("0"),
+  /** Ödenen; kalan = toplam - odenen. */
+  odenen: numeric("odenen", { precision: 14, scale: 2 }).notNull().default("0"),
+  durum: varchar("durum", { length: 30 }).notNull().default("kabul"),
+  not: text("not").notNull().default(""),
+  kabulTarihi: date("kabul_tarihi", { mode: "string" }).notNull(),
+  teslimTarihi: date("teslim_tarihi", { mode: "string" }),
+  olusturmaZamani: timestamp("olusturma_zamani", { mode: "date" }).notNull().defaultNow(),
+  guncellemeZamani: timestamp("guncelleme_zamani", { mode: "date" }).notNull().defaultNow(),
 });
 
 // ============================================================
@@ -92,6 +193,12 @@ export const users = pgTable("users", {
   emailVerified: boolean("email_verified").notNull().default(false),
   /** Sunucu tarafı rol kontrolü: "user" | "admin". Yönetici yetkisi hem bu alandan hem ADMIN_EMAIL'den doğrulanır. */
   role: varchar("role", { length: 20 }).notNull().default("user"),
+  /**
+   * İşletme faaliyet alanı (sektör): "terzi" | "kuru_temizleme" | "teknik_servis" | "ayakkabi".
+   * NULL = kullanıcı sektörünü henüz seçmedi → /secim ekranı gösterilir, /app'e erişim yoktur.
+   * Değiştirilebilir; eski veriler korunur (bkz. /hesabim → İşletme faaliyet alanı).
+   */
+  sector: varchar("sector", { length: 24 }),
   plan: varchar("plan", { length: 20 }).notNull().default("free"),
   status: varchar("status", { length: 20 }).notNull().default("active"),
   lockedUntil: timestamp("locked_until", { mode: "date" }),

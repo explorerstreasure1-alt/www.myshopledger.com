@@ -11,6 +11,22 @@ export const dynamic = "force-dynamic";
 const MAX_FAILED_LOGINS = Number(process.env.AUTH_MAX_FAILED_LOGINS) > 0 ? Number(process.env.AUTH_MAX_FAILED_LOGINS) : 5;
 const LOCKOUT_MINUTES = Number(process.env.AUTH_LOCKOUT_MINUTES) > 0 ? Number(process.env.AUTH_LOCKOUT_MINUTES) : 15;
 
+/**
+ * İstek gerçek HTTPS üzerinden mi geldi? (Vercel/proxy arkasında x-forwarded-proto)
+ * Oturum çerezinin Secure bayrağı buna göre ayarlanır: HTTPS → Secure (güvenli),
+ * düz HTTP (LAN/yerel test) → Secure YOK (tarayıcı çerezi kabul etsin; aksi halde
+ * giriş "başarılı" olur ama oturum çerezi kaybolur → uygulama açılmaz).
+ */
+function requestIsHttps(req: Request): boolean {
+  const fwd = req.headers.get("x-forwarded-proto");
+  if (fwd) return fwd.split(",")[0].trim().toLowerCase() === "https";
+  try {
+    return new URL(req.url).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
 export async function POST(req: Request) {
   const unavailable = authUnavailable();
   if (unavailable) return unavailable;
@@ -106,7 +122,7 @@ export async function POST(req: Request) {
         status: user.status,
       },
     });
-    setSessionCookie(res, sessionToken, Boolean(rememberMe));
+    setSessionCookie(res, sessionToken, Boolean(rememberMe), requestIsHttps(req));
     return res;
   } catch (err) {
     console.error("[auth/login] error:", err);

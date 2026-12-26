@@ -1,6 +1,8 @@
 import { db, hasDatabase } from "@/db";
 import { sql } from "drizzle-orm";
 import { hafizaDurumu } from "@/lib/file-store";
+import { authConfigured } from "@/lib/auth/guard";
+import { polarConfigured, polarDefaultPlan } from "@/lib/polar";
 
 export const dynamic = "force-dynamic";
 
@@ -35,6 +37,13 @@ export async function GET() {
     ok: true,
     db: dbOk,
     mod: hasDatabase && dbOk ? "postgres" : "dosya",
+    // YAPILANDIRMA TEŞHİSİ: production'da "auth": false ise kullanıcı kaydı/girişi
+    // ÇALIŞMAZ (uygulama yerel moda düşer — herkes aynı defteri görür, login yok).
+    // "polar": false ise abone akışı herkese açık Polar linkine düşer (token'sız).
+    // Beklenen production değerleri: db:true, auth:true, polar:true
+    auth: authConfigured(),
+    polar: polarConfigured(),
+    polarDefaultPlan: polarDefaultPlan(),
     groq: Boolean(process.env.GROQ_API_KEY),
     ollama,
     hafiza,

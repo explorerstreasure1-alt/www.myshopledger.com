@@ -2,14 +2,17 @@
 
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
-import { LEMON_DIRECT_URL } from "@/lib/billing";
 import { POLAR_DIRECT_LINKS, POLAR_PRICES, POLAR_PLAN_LABELS } from "@/lib/polar-public";
 import { I } from "./ui-icon";
 
 export function KilitEkrani({ trialLeft, email, businessName }: { trialLeft: number; email: string; businessName: string }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const [busy, setBusy] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
+
+  // Dil-farkındalıklı tarife: Türkçe → Türkiye Özel ($3/ay), diğer diller → Global ($5/ay)
+  const planKey = locale.startsWith("tr") ? ("tr" as const) : ("monthly" as const);
+  const fiyat = POLAR_PRICES[planKey];
 
   async function proOl() {
     setBusy(true);
@@ -18,16 +21,17 @@ export function KilitEkrani({ trialLeft, email, businessName }: { trialLeft: num
       const res = await fetch("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, locale }),
       });
       const json = (await res.json()) as { ok: boolean; url?: string; error?: string };
       if (json.ok && json.url) {
         window.location.href = json.url;
         return;
       }
-      window.location.href = LEMON_DIRECT_URL;
+      // Yedek: dilden bağımsız güvenli Polar linki (LS DEĞİL)
+      window.location.href = POLAR_DIRECT_LINKS[planKey];
     } catch (e) {
-      window.location.href = LEMON_DIRECT_URL;
+      window.location.href = POLAR_DIRECT_LINKS[planKey];
     } finally {
       setBusy(false);
     }
@@ -43,7 +47,7 @@ export function KilitEkrani({ trialLeft, email, businessName }: { trialLeft: num
           {trialLeft < 0 ? ` (${Math.abs(trialLeft)})` : ""}
         </p>
         <div className="mt-4 rounded-2xl bg-slate-50 p-4 ring-1 ring-slate-200">
-          <p className="text-4xl font-extrabold">$3<span className="text-base font-normal text-slate-500">{t("kilit_per")}</span></p>
+          <p className="text-4xl font-extrabold">${fiyat}<span className="text-base font-normal text-slate-500">{t("kilit_per")}</span></p>
           <p className="mt-1 text-xs text-slate-500">{t("kilit_feat")}</p>
         </div>
         {hata ? <p className="mt-2 text-xs text-rose-700">{hata}</p> : null}

@@ -152,6 +152,7 @@ export async function ensureDefaults(): Promise<void> {
       const now = new Date();
       const rows = seedKayitlar(today).map((k) => ({
         id: crypto.randomUUID(),
+        userId: null, // legacy katman: sahipsiz satır (kiracılı katman user-data.ts)
         tarih: k.tarih,
         aciklama: k.aciklama,
         kategori: k.kategori,
@@ -165,6 +166,7 @@ export async function ensureDefaults(): Promise<void> {
 
       await db!.insert(sohbetMesajlari).values({
         id: crypto.randomUUID(),
+        userId: null,
         rol: "assistant",
         icerik:
           "Hello, I'm LedgerAI — your shop assistant. Add entries in natural language, get day close and Z reports.\n\nExamples:\n• \"Today cash service $50\"\n• \"Paid electricity $12.50 by card\"\n• \"This month's profit and loss?\"\n• \"Z report 1-15\"",
@@ -259,6 +261,7 @@ export async function createKayit(input: KayitGirdi): Promise<Kayit> {
     async () => {
       const row = {
         id: crypto.randomUUID(),
+        userId: null,
         tarih,
         aciklama: input.aciklama.trim() || "Entry",
         kategori: input.kategori,
@@ -442,6 +445,7 @@ export async function addMesaj(rol: "user" | "assistant", icerik: string): Promi
     async () => {
       const row = {
         id: crypto.randomUUID(),
+        userId: null,
         rol,
         icerik,
         olusturmaZamani: new Date(),
@@ -495,6 +499,7 @@ export async function temizleSohbet(locale = "en"): Promise<SohbetMesaji[]> {
       // FIX #18: Insert welcome message FIRST, then delete old messages — prevents data loss if insert fails (we never delete) or if delete fails (welcome message preserved).
       await db!.insert(sohbetMesajlari).values({
         id: selam.id,
+        userId: null,
         rol: selam.rol,
         icerik: selam.icerik,
         olusturmaZamani: new Date(selam.olusturmaZamani),
@@ -551,6 +556,7 @@ export async function sifirlaTumu(): Promise<InitData> {
       // FIX #20: Insert welcome message first, then delete all others — prevents data loss if operations fail mid-way
       await db!.insert(sohbetMesajlari).values({
         id: selam.id,
+        userId: null,
         rol: selam.rol,
         icerik: selam.icerik,
         olusturmaZamani: new Date(selam.olusturmaZamani),
@@ -635,6 +641,7 @@ export async function restoreSnapshot(snapshot: InitData): Promise<InitData> {
         await tx.insert(kayitlar).values(
           restoredKayitlar.map((item) => ({
             id: item.id,
+            userId: null,
             tarih: item.tarih,
             aciklama: item.aciklama,
             kategori: item.kategori,
@@ -658,7 +665,7 @@ export async function restoreSnapshot(snapshot: InitData): Promise<InitData> {
       await tx.delete(sohbetMesajlari);
       if (restoredMesajlar.length) {
         await tx.insert(sohbetMesajlari).values(
-          restoredMesajlar.map((item) => ({ ...item, olusturmaZamani: new Date(item.olusturmaZamani) })),
+          restoredMesajlar.map((item) => ({ ...item, userId: null, olusturmaZamani: new Date(item.olusturmaZamani) })),
         );
       }
     });
@@ -854,7 +861,7 @@ export async function createMusteri(input: MusteriGirdi): Promise<Musteri> {
   return withDb(
     async () => {
       await ensureMusteriTables();
-      const row = { id: crypto.randomUUID(), ad, soyad, telefon, not, silindiAt: null as Date | null, olusturmaZamani: new Date() };
+      const row = { id: crypto.randomUUID(), userId: null, ad, soyad, telefon, not, silindiAt: null as Date | null, olusturmaZamani: new Date() };
       await db!.insert(musteriler).values(row);
       return mapMusteri({ ...row }, []);
     },
@@ -933,7 +940,7 @@ export async function addZiyaret(input: ZiyaretGirdi): Promise<Ziyaret> {
   return withDb(
     async () => {
       await ensureMusteriTables();
-      const row = { id: crypto.randomUUID(), musteriId: input.musteriId, hizmet, tutar: tutar.toFixed(2), tarih, not, durum: "hazirlaniyor", odenen: Math.min(tutar, round2(Math.max(0, Number(input.odenen) || 0))).toFixed(2), olusturmaZamani: new Date() };
+      const row = { id: crypto.randomUUID(), userId: null, musteriId: input.musteriId, hizmet, tutar: tutar.toFixed(2), tarih, not, durum: "hazirlaniyor", odenen: Math.min(tutar, round2(Math.max(0, Number(input.odenen) || 0))).toFixed(2), sector: "terzi", olusturmaZamani: new Date() };
       try {
         await db!.insert(ziyaretler).values(row);
       } catch (e) {

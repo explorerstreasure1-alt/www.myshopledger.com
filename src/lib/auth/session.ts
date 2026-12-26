@@ -72,12 +72,23 @@ export async function endSession(res: NextResponse): Promise<void> {
   clearSessionCookie(res);
 }
 
-/** Yanıta oturum çerezini ekler (HttpOnly, Secure, SameSite=Lax). */
-export function setSessionCookie(res: NextResponse, token: string, rememberMe = false): void {
+/**
+ * Yanıta oturum çerezini ekler (HttpOnly, SameSite=Lax).
+ * `secure` BAĞIMA GÖRE BELİRLENİR (login rotası gerçek istek şemasını geçirir):
+ *  - HTTPS (Vercel production): Secure=true → çerez yalnızca HTTPS over gider.
+ *  - Düz HTTP (yerel geliştirme / LAN test, ör. http://192.168.x.x:3001):
+ *    Secure=false → tarayıcı çerezi KABUL EDER. (Düzeltme öncesi NODE_ENV'e
+ *    bakılıyordu: LAN'da production modunda çereze Secure basılıyordu ve
+ *    tarayıcı HTTP'de Secure çerezi reddetti → "giriş yaptım ama oturum
+ *    açılmıyor / uygulama açılmıyor" durumu.)
+ *  - Parametre verilmezse eski davranış (NODE_ENV=production → Secure).
+ */
+export function setSessionCookie(res: NextResponse, token: string, rememberMe = false, secure?: boolean): void {
   const days = rememberMe ? REMEMBER_DAYS : SESSION_DAYS;
+  const useSecure = secure ?? process.env.NODE_ENV === "production";
   res.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === "production",
+    secure: useSecure,
     sameSite: "lax",
     path: "/",
     maxAge: days * 24 * 60 * 60,

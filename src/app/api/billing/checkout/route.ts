@@ -1,27 +1,36 @@
-import { billingConfigured, createCheckoutUrl } from "@/lib/billing";
-import { createPolarCheckout, polarConfigured, polarDefaultPlan, POLAR_PLANS, PolarValidationError, type PolarPlanKey } from "@/lib/polar";
+import { polarConfigured, polarDefaultPlan, createPolarCheckout, polarPublicLink, POLAR_PLANS, PolarValidationError, type PolarPlanKey } from "@/lib/polar";
 import { getSession } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 
 /**
- * ÖDEME CHECKOUT — Polar birincil, LemonSqueezy yedek.
+ * ÖDEME CHECKOUT — POLAR BİRİNCİL (dil-farkındalıklı)
  * =====================================================
- * - POLAR_ACCESS_TOKEN tanımlıysa Polar Checkout Session üretilir ve dönülür.
- *   Session, kullanıcının Polar kaydına external_customer_id (uygulama userId)
- *   ile bağlanır → webhook olaylarında hesap çözümü kesin olur.
- * - Token yoksa / Polar hatarsa MEVCUT LemonSqueezy akışı aynen çalışır (yedek).
- * - İstemci gövdesindeki email/userId YALNIZCA anonim yedek olarak kullanılır;
- *   geçerli oturum varsa atıf oturumdan güvenilir biçimde alınır.
+ * Plan seçimi (talimat: "Türkiye dilinde TR olana, yabancılar global olana"):
+ *   1. İstemci açıkça `plan` gönderdiyse o (monthly | tr | naija)
+ *   2. Değilse `locale` gönderildiye: "tr" → Türkiye Özel Tarife ($3/ay),
+ *      diğer diller → TailorLedger Monthly global ($5/ay)
+ *   3. locale da yoksa POLAR_DEFAULT_PLAN env (varsayılan: tr)
  *
- * Gövde (opsiyonel): { email?, userId?, plan?: "monthly" | "tr" | "naija" }
- * plan verilmezse POLAR_DEFAULT_PLAN (varsayılan: "tr") kullanılır.
+ * Sağlayıcı davranışı:
+ *   - POLAR_ACCESS_TOKEN tanımlıysa Polar Checkout Session üretilir
+ *     (external_customer_id = oturum userId → sipariş hesapla kesin eşlenir).
+ *   - Token YOKSA veya Polar ağ/5xx hatasındaysa: HERKESZE AÇIK Polar
+ *     checkout linki döner (locale'e göre) — sunucu yapılandırması gerektirmez.
+ *     LemonSqueezy'ye YÖNLENDİRME YAPILMAZ (kullanıcı talebi: abone ol → Polar).
+ *     LemonSqueezy kodu (src/lib/billing.ts) olduğu gibi durur; yalnızca
+ *     mevcut LS aboneliği iptali (cancel) için kullanılır.
+ *   - Polar 422 (örn. geçersiz email domain) → veri hatası: 400 dön, link YOK.
+ *
+ * Güvenlik: oturum geçerliyse atıf (userId/email) OTURUMDAN alınır;
+ * istemci gövdesindeki email/userId yalnızca anonim isteklerde kullanılır.
  */
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as {
     email?: string;
     userId?: string;
     plan?: string;
+    locale?: string;
   };
 
   // Oturum varsa atıf oturumdan (istemci iddiasına güvenilmez)
@@ -39,36 +48,37 @@ export async function POST(req: Request) {
   const email = sessionEmail || body.email;
   const userId = sessionUserId || body.userId;
 
+  // ---- Plan seçimi: açık plan > locale (tr→TR, diğer→global) > env varsayılanı ----
   const planReq = String(body.plan || "").trim().toLowerCase();
-  const plan: PolarPlanKey = (POLAR_PLANS as readonly string[]).includes(planReq)
-    ? (planReq as PolarPlanKey)
-    : polarDefaultPlan();
+  const locale = String(body.locale || "").trim().toLowerCase();
+  let plan: PolarPlanKey;
+  if ((POLAR_PLANS as readonly string[]).includes(planReq)) {
+    plan = planReq as PolarPlanKey;
+  } else if (locale.startsWith("tr")) {
+    plan = "tr"; // Türkiye'de / Türkçe arayüzda → Türkiye Özel Tarife
+  } else if (locale) {
+    plan = "monthly"; // Diğer tüm diller → global tarife
+  } else {
+    plan = polarDefaultPlan();
+  }
 
-  // ---- Polar (birincil) ----
+  // ---- Polar session (token tanımlıysa; kullanıcı atıflı) ----
   if (polarConfigured()) {
     try {
       const url = await createPolarCheckout({ plan, email, userId });
-      return Response.json({ ok: true, url, provider: "polar" });
+      return Response.json({ ok: true, url, provider: "polar", plan });
     } catch (e) {
       if (e instanceof PolarValidationError) {
-        // İstek doğrulama hatası (örn. e-posta domain'i Polar tarafından reddedildi):
-        // YEDEĞE DÜŞÜLMEZ — veri kaynaklı hata yedekte de aynı sorunları doğurur.
+        // Veri kaynaklı hata (örn. e-posta domain'i reddedildi): sessizce farklı
+        // sağlayıcıya düşürme — istemeye açık hata döndür.
         console.error("[billing/checkout] polar doğrulama hatası:", e.message);
         return Response.json({ ok: false, error: "invalid_checkout_data" }, { status: 400 });
       }
-      console.error("[billing/checkout] polar başarısız, yedeğe düşülüyor:", (e as Error)?.message);
-      // Ağ/5xx hatası → LemonSqueezy yedeği denenir
+      // Ağ/5xx → herkese açık Polar linkine düş (Polar'a yönlendirme sürekliliği)
+      console.error("[billing/checkout] polar başarısız, açık Polar linkine düşülüyor:", (e as Error)?.message);
     }
   }
 
-  // ---- LemonSqueezy (yedek — mevcut davranış) ----
-  if (!billingConfigured()) {
-    return Response.json({ ok: false, error: "Billing not configured" }, { status: 500 });
-  }
-  try {
-    const url = await createCheckoutUrl({ email, userId });
-    return Response.json({ ok: true, url, provider: "lemonsqueezy" });
-  } catch (e) {
-    return Response.json({ ok: false, error: (e as Error)?.message || "checkout failed" }, { status: 500 });
-  }
+  // ---- Herkese açık Polar checkout linki (sunucu yapılandırması gerektirmez) ----
+  return Response.json({ ok: true, url: polarPublicLink(plan), provider: "polar-link", plan });
 }

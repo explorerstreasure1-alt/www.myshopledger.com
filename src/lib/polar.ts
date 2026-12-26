@@ -1,4 +1,5 @@
 import { webhooks } from "@polar-sh/sdk/2026-10";
+import { POLAR_DIRECT_LINKS } from "./polar-public";
 
 /**
  * POLAR BILLING (sunucu tarafı) — abonelik ödeme entegrasyonu
@@ -42,6 +43,15 @@ export function polarDefaultPlan(): PolarPlanKey {
 /** Polar yapılandırılmış mı? (OAT token tanımlıysa Polar birincil sağlayıcıdır.) */
 export function polarConfigured(): boolean {
   return Boolean((process.env.POLAR_ACCESS_TOKEN || "").trim());
+}
+
+/**
+ * Herkese açık Polar checkout linki (sunucu token'i GEREKTİRMEZ).
+ * Token tanımlı değilse / Polar hatasında bunlara düşülür — abone ol akışı
+ * HER ZAMAN Polar'a gider (LemonSqueezy'ye asla), locale/plan'a göre.
+ */
+export function polarPublicLink(plan: PolarPlanKey): string {
+  return POLAR_DIRECT_LINKS[plan];
 }
 
 function polarApiBase(): string {
@@ -137,6 +147,36 @@ export async function verifyPolarWebhook(
   } catch {
     return null; // imza geçersiz / süresi dolmuş / bilinmeyen olay türü
   }
+}
+
+/**
+ * POLAR MÜŞTERİ PORTALI — abonelik YÖNETİMİ/İPTAL (resmi akış).
+ * ==============================================================
+ * `POST /v1/customer-sessions/` ile kullanıcıya özel portal oturumu açılır ve
+ * `customer_portal_url` döner. Kullanıcı portalinda aboneliğini yönetir/iptal
+ * eder; Polar iptali webhook (subscription.revoked) ile uygulamaya işler.
+ * external_customer_id = uygulamanın userId'si (checkout'ta biz yazar).
+ *
+ * Hatalar:
+ *   - Kullanıcının Polar'da müşterisi yoksa (henüz satın almadı) Polar 404/422 döner
+ *     → çağıran bunu "abonelik yok" olarak yorumlamalı.
+ */
+export async function createPolarPortalUrl(opts: { userId: string; returnUrl: string }): Promise<string> {
+  const res = await fetch(`${polarApiBase()}/v1/customer-sessions/`, {
+    method: "POST",
+    headers: polarHeaders(),
+    body: JSON.stringify({
+      external_customer_id: opts.userId,
+      return_url: opts.returnUrl,
+    }),
+  });
+  const text = await res.text().catch(() => "");
+  if (!res.ok) {
+    throw new Error(`Polar customer session failed: ${res.status} ${text.slice(0, 200)}`);
+  }
+  const json = JSON.parse(text || "{}") as { customer_portal_url?: string };
+  if (!json.customer_portal_url) throw new Error("Polar portal URL missing");
+  return json.customer_portal_url;
 }
 
 /** Polar müşterisini kimlikten çeker (webhook olayları yalnızca customer_id içeriyse yedek çözüm). */

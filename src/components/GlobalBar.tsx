@@ -10,6 +10,10 @@ export function GlobalBar({ compact = false, userEmail }: { compact?: boolean; u
   const [currency, setCur] = useState<string>("USD");
   const [menu, setMenu] = useState(false);
   const { t } = useT();
+  // Oturum e-postası: prop verilmezse /api/auth/me'den KENDİSİ çeker.
+  // Böylece /app, /app/musteriler ve /app/etiket ekranlarında e-posta + Çıkış
+  // her zaman görünür (yerel/masaüstü modunda auth yoksa çerez 401/503 döner → rozet gizli).
+  const [selfEmail, setSelfEmail] = useState<string | undefined>(undefined);
 
   useEffect(() => {
     const l = getLocale();
@@ -20,6 +24,20 @@ export function GlobalBar({ compact = false, userEmail }: { compact?: boolean; u
     setTheme("notebook");
     document.documentElement.dataset.theme = "notebook";
   }, []);
+
+  useEffect(() => {
+    if (userEmail || compact) return; // prop doluysa veya compact moddaysa gereksiz istek atma
+    let iptal = false;
+    fetch("/api/auth/me")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!iptal && j?.authenticated && typeof j?.user?.email === "string") setSelfEmail(j.user.email);
+      })
+      .catch(() => undefined);
+    return () => { iptal = true; };
+  }, [userEmail, compact]);
+
+  const email = userEmail || selfEmail;
 
   return (
     <div className={compact
@@ -69,7 +87,7 @@ export function GlobalBar({ compact = false, userEmail }: { compact?: boolean; u
       {!compact ? (
       <span className="hidden text-[11px] text-amber-100/60 sm:inline">7 languages · RTL ready · Notebook</span>
       ) : null}
-      {!compact && userEmail ? (
+      {!compact && email ? (
         <span className="relative ml-auto">
           <button
             type="button"
@@ -77,16 +95,22 @@ export function GlobalBar({ compact = false, userEmail }: { compact?: boolean; u
             className="flex items-center gap-1.5 rounded-full bg-white/10 py-1 pl-1 pr-2 text-xs font-semibold outline-none hover:bg-white/20"
           >
             <span className="grid h-6 w-6 place-items-center rounded-full bg-slate-800 text-[11px] font-bold text-white">
-              {(userEmail || "?").slice(0, 1).toLocaleUpperCase()}
+              {email.slice(0, 1).toLocaleUpperCase()}
             </span>
-            <span className="max-w-[140px] truncate">{userEmail.split("@")[0]}</span>
+            <span className="max-w-[140px] truncate">{email.split("@")[0]}</span>
             <I name="chevD" size={12} />
           </button>
           {menu ? (
-            <span className="absolute right-0 top-full z-50 mt-1 block min-w-[180px] rounded-xl bg-white p-1 shadow-xl ring-1 ring-slate-900/10">
-              <span className="block max-w-[220px] truncate px-3 py-1.5 text-xs text-slate-500">{userEmail}</span>
-              <a href="/cikis" className="block rounded-lg px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-100">
-                {t("mus_cikis")}
+            <span className="absolute right-0 top-full z-50 mt-1 block min-w-[200px] rounded-xl bg-white p-1 shadow-xl ring-1 ring-slate-900/10">
+              <span className="block max-w-[240px] truncate px-3 py-1.5 text-xs font-semibold text-slate-700">{email}</span>
+              <a href="/hesabim" className="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100" onClick={() => setMenu(false)}>
+                {t("menu_hesabim")}
+              </a>
+              <a href="/hesabim#abonelik" className="block rounded-lg px-3 py-2 text-xs font-semibold text-slate-800 hover:bg-slate-100" onClick={() => setMenu(false)}>
+                {t("menu_abonelik")}
+              </a>
+              <a href="/cikis" className="block rounded-lg px-3 py-2 text-xs font-bold text-rose-600 hover:bg-rose-50">
+                {t("menu_cikis")}
               </a>
             </span>
           ) : null}

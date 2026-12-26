@@ -472,7 +472,7 @@ type SettingsProps = {
 };
 
 export function AbonelikBolumu({ sub }: { sub?: { plan: string; gun: number; email: string } }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const [kurulu, setKurulu] = useState(false);
   const [yapiliyor, setYapiliyor] = useState(false);
   const [sonuc, setSonuc] = useState<string | null>(null);
@@ -481,16 +481,39 @@ export function AbonelikBolumu({ sub }: { sub?: { plan: string; gun: number; ema
   // İlk günler satış kokmasın: ücretsiz denemenin ilk 3 gününde abonelik kartı gizli.
   if (!pro && sub.gun > 4) return null;
 
+  // POLAR: abonelik yönetimi/iptal müşteri portalından yapılır (LS kaldırıldı).
   async function iptalEt() {
     setYapiliyor(true);
     setSonuc(null);
     try {
       const res = await fetch("/api/billing/cancel", { method: "POST" });
-      const json = (await res.json()) as { ok?: boolean; error?: string };
-      if (!res.ok || !json.ok) throw new Error(json.error || "cancel failed");
-      setSonuc(t("sub_cancel_ok"));
-      setKurulu(false);
-      setTimeout(() => window.location.reload(), 1500);
+      const json = (await res.json()) as { ok?: boolean; url?: string; error?: string };
+      if (!res.ok || !json.ok || !json.url) throw new Error(json.error || "portal failed");
+      window.open(json.url, "_blank", "noopener");
+      setSonuc(t("sub_manage_open"));
+    } catch {
+      setSonuc(t("sub_cancel_fail"));
+    } finally {
+      setYapiliyor(false);
+    }
+  }
+
+  // POLAR: "Abone Ol" → dil-farkındalıklı Polar checkout (tr → Türkiye tarife, diğer → global).
+  async function aboneOl() {
+    setYapiliyor(true);
+    setSonuc(null);
+    try {
+      const res = await fetch("/api/billing/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ locale }),
+      });
+      const json = (await res.json()) as { ok?: boolean; url?: string };
+      if (json.ok && json.url) {
+        window.location.href = json.url;
+        return;
+      }
+      throw new Error("checkout failed");
     } catch {
       setSonuc(t("sub_cancel_fail"));
     } finally {
@@ -505,7 +528,7 @@ export function AbonelikBolumu({ sub }: { sub?: { plan: string; gun: number; ema
         {pro ? (
           <span className="font-semibold text-teal-300">✓ {t("sub_pro")}</span>
         ) : (
-          <span>{t("sub_free")} · {t("sub_days").replace("{n}", String(Math.max(sub.gun, 0)))}</span>
+          <span>{t("free_plan")}</span>
         )}
       </p>
       <p className="mt-1 text-[11px] text-slate-400">{sub.email}</p>
@@ -517,7 +540,7 @@ export function AbonelikBolumu({ sub }: { sub?: { plan: string; gun: number; ema
               onClick={() => { setKurulu(true); setSonuc(null); }}
               className="w-full rounded-lg border border-rose-400/60 px-3 py-2 text-sm font-semibold text-rose-200 hover:bg-rose-500/10"
             >
-              {t("sub_cancel")}
+              {t("sub_manage")}
             </button>
           ) : (
             <div className="rounded-xl border border-rose-500/40 p-3">
@@ -544,10 +567,11 @@ export function AbonelikBolumu({ sub }: { sub?: { plan: string; gun: number; ema
         ) : (
           <button
             type="button"
-            onClick={() => window.open("https://app.lemonsqueezy.com/", "_blank", "noopener")}
-            className="w-full rounded-lg bg-teal-600 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-500"
+            disabled={yapiliyor}
+            onClick={() => void aboneOl()}
+            className="w-full rounded-lg bg-teal-600 px-3 py-2 text-sm font-semibold text-white hover:bg-teal-500 disabled:opacity-50"
           >
-            {t("sub_go")}
+            {yapiliyor ? "…" : t("sub_go")}
           </button>
         )}
         {sonuc ? <p className="mt-2 text-xs text-amber-200">{sonuc}</p> : null}

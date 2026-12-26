@@ -16,7 +16,18 @@ import { KlavuzPaneli } from "./KlavuzPaneli";
 import { ProBanner } from "./ProBanner";
 import { PwaInstallBtn, KurulumModal } from "./PwaInstallBtn";
 
-export function LedgerApp({ initial, trial, sub }: { initial: InitData; trial?: { gun: number; email: string }; sub?: { plan: string; gun: number; email: string } }) {
+export function LedgerApp({
+  initial,
+  trial,
+  sub,
+  sector,
+}: {
+  initial: InitData;
+  trial?: { gun: number; email: string };
+  sub?: { plan: string; gun: number; email: string };
+  /** Kullanıcının seçtiği işletme faaliyet alanı (bkz. /secim). */
+  sector?: string | null;
+}) {
   const { t, intl, currency, locale } = useT();
   const fm = (v: number) => formatMoneyLocale(v, intl, currency);
   const monthNames = getMonthNames(intl);
@@ -305,7 +316,14 @@ export function LedgerApp({ initial, trial, sub }: { initial: InitData; trial?: 
           <img src="/images/logo.svg" alt="Shop Ledger" className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-slate-200/40 sm:h-12 sm:w-12" />
           <div className="min-w-0">
             <p className="font-hand text-2xl leading-none sm:text-3xl md:text-4xl">{ayarlar.isletmeAdi}</p>
-            <p className="text-[11px] uppercase tracking-[0.16em] text-amber-100/70">{t("app_sub")}</p>
+            <p className="text-[11px] uppercase tracking-[0.16em] text-amber-100/70">
+              {t("app_sub")}
+              {sector ? (
+                <span className="ml-2 rounded-full bg-teal-400/20 px-2 py-0.5 text-[10px] font-semibold tracking-normal text-teal-100">
+                  {t(`sector_${sector}`)}
+                </span>
+              ) : null}
+            </p>
           </div>
 
           <div className="flex items-center gap-1 rounded-full bg-black/20 p-1 ring-1 ring-slate-900/10">
@@ -362,7 +380,13 @@ export function LedgerApp({ initial, trial, sub }: { initial: InitData; trial?: 
             <div className="snap-b">
             <PwaInstallBtn />
             </div>
-            <div className="snap-b"><ToolBtn onClick={() => router.push("/app/musteriler")}><I name="scissors" /> {t("mus_addCustomer")}</ToolBtn></div>
+            <div className="snap-b"><ToolBtn onClick={() => router.push("/app/musteriler")}><I name="users" /> {t("mus_title")}</ToolBtn></div>
+            {sector === "teknik_servis" ? (
+              <div className="snap-b"><ToolBtn onClick={() => router.push("/app/teknik-servis")}><I name="wrench" /> {t("ts_title")}</ToolBtn></div>
+            ) : null}
+            {sector === "ayakkabi" ? (
+              <div className="snap-b"><ToolBtn onClick={() => router.push("/app/ayakkabi-tamiri")}><I name="footprints" /> {t("ay_title")}</ToolBtn></div>
+            ) : null}
             <div className="snap-b"><ToolBtn onClick={() => setTakvimOpen(true)}><I name="calendar" /> {t("calendar")}</ToolBtn></div>
             <div className="snap-b"><ToolBtn onClick={() => setGunOpen(true)}><I name="day" /> {t("day_end")}</ToolBtn></div>
             <div className="snap-b"><ToolBtn onClick={() => setAyOpen(true)}><I name="month" /> {t("month_end")}</ToolBtn></div>

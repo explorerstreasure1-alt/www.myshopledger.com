@@ -19,6 +19,7 @@ create table if not exists users (
   telefon_son_dort text not null default '',
   email_verified boolean not null default false,
   role varchar(20) not null default 'user',
+  sector varchar(24),
   plan varchar(20) not null default 'free',
   status varchar(20) not null default 'active',
   locked_until timestamp,
@@ -116,6 +117,8 @@ create index if not exists security_audit_logs_user_id_idx on security_audit_log
 -- Eski kurulumları yeni kolonlarla eşitle (idempotent)
 alter table users add column if not exists role varchar(20) not null default 'user';
 alter table users add column if not exists last_login_at timestamp;
+-- İşletme faaliyet alanı (sektör): terzi | kuru_temizleme | teknik_servis | ayakkabi
+alter table users add column if not exists sector varchar(24);
 alter table password_reset_tokens add column if not exists source_admin_recovery_token_id uuid;
 
 -- ============================================================

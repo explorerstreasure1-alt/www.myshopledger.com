@@ -187,6 +187,8 @@ export const authDb = {
     role: string;
     status: string;
     plan: string;
+    /** İşletme faaliyet alanı (sektör): terzi | kuru_temizleme | teknik_servis | ayakkabi */
+    sector: string | null;
     lockedUntil: Date | null;
     failedLoginAttempts: number;
     lastLoginAt: Date | null;

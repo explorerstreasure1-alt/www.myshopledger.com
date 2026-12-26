@@ -1,49 +1,41 @@
 import { NextResponse } from "next/server";
-import { resolveDb } from "@/lib/tenant";
-import { billingEnv } from "@/lib/billing";
+import { getSession } from "@/lib/auth/session";
+import { createPolarPortalUrl, polarConfigured } from "@/lib/polar";
 
 export const dynamic = "force-dynamic";
 
-// POST /api/billing/cancel — panel içinden tek tıkla iptal.
-// Lemon API ile aboneliği kapatır, hesabı free'ye düşürür (webhook da aynısını teyit eder).
-export async function POST() {
-  const { gate, business } = await resolveDb();
-  if (gate) return gate;
-  if (!business) return NextResponse.json({ error: "no-business" }, { status: 400 });
-
-  const subId = business.lemon_subscription_id;
-  if (!subId) {
-    return NextResponse.json({ error: "no-subscription" }, { status: 404 });
+/**
+ * ABONELİK YÖNETİMİ (Polar) — eski Lemon Squeezy iptali KALDIRILDI.
+ * ==================================================================
+ * POST /api/billing/cancel → Polar müşteri portalı oturumu açar ve { url } döner.
+ * Kullanıcı portalda aboneliğini YÖNETİR/İPTAL EDER (Polar'ın resmi akışı);
+ * iptal Polar webhook'u (subscription.revoked) üzerinden users.plan'e işlenir.
+ *
+ * Neden doğrudan "DELETE subscription" yok: Polar abonelik kimliği uygulamada
+ * saklanmaz; müşteri eşlemesi external_customer_id (userId) üzerindendir ve
+ * portal bu eşlemeyi sunucu tarafında çözer. Ödeme sağlayıcısı POLAR'dır (§3).
+ */
+export async function POST(req: Request) {
+  const session = await getSession();
+  if (!session) {
+    return NextResponse.json({ ok: false, error: "unauthorized" }, { status: 401 });
   }
-
-  const { apiKey } = billingEnv();
-  if (!apiKey) {
-    return NextResponse.json({ error: "billing-not-configured" }, { status: 500 });
+  if (!polarConfigured()) {
+    return NextResponse.json({ ok: false, error: "billing_not_configured" }, { status: 503 });
   }
-
   try {
-    const res = await fetch(`https://api.lemonsqueezy.com/v1/subscriptions/${encodeURIComponent(subId)}`, {
-      method: "DELETE",
-      headers: {
-        Accept: "application/vnd.api+json",
-        Authorization: `Bearer ${apiKey}`,
-      },
-    });
-    if (res.status !== 200 && res.status !== 204) {
-      const text = await res.text().catch(() => "");
-      // Anahtar bozuksa kullanıcıya portal yolunu göster
-      if (res.status === 401 || res.status === 403) {
-        return NextResponse.json({ error: "lemon-auth", detail: text.slice(0, 200) }, { status: 502 });
-      }
-      throw new Error(`Lemon cancel failed: ${res.status} ${text.slice(0, 200)}`);
-    }
+    const url = new URL(req.url);
+    const origin = url.origin;
+    const returnUrl = `${origin}/hesabim#abonelik`;
+    const portalUrl = await createPolarPortalUrl({ userId: session.userId, returnUrl });
+    return NextResponse.json({ ok: true, url: portalUrl });
   } catch (e) {
-    return NextResponse.json({ error: (e as Error)?.message || "cancel failed" }, { status: 502 });
+    const msg = (e as Error)?.message || "";
+    // Müşteri bulunamadı = henüz Polar'da kaydı yok (satın almadı)
+    if (/404|422|not found/i.test(msg)) {
+      return NextResponse.json({ ok: false, error: "no_subscription" }, { status: 404 });
+    }
+    console.error("[billing/cancel] portal hatası:", msg);
+    return NextResponse.json({ ok: false, error: "portal_failed" }, { status: 502 });
   }
-
-  // Planı hemen free yap (webhook da teyit edecek)
-  try {
-    // Supabase kaldırıldı — dosya modunda plan güncelleme atlandı.
-  } catch { /* ignore */ }
-  return NextResponse.json({ ok: true });
 }

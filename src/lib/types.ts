@@ -204,3 +204,123 @@ export type AktifZiyaret = Ziyaret & {
   soyad: string;
   telefon: string;
 };
+
+/* ================= SEKTÖRLER + SEKTÖRE ÖZEL İŞ KAYITLARI ================= */
+
+/** İşletme faaliyet alanı (kullanıcı başına seçilir, bkz. /secim ve /hesabim). */
+export type SectorCode = "terzi" | "kuru_temizleme" | "teknik_servis" | "ayakkabi";
+
+export const SECTORS: readonly SectorCode[] = ["terzi", "kuru_temizleme", "teknik_servis", "ayakkabi"];
+
+export function isSector(v: unknown): v is SectorCode {
+  return typeof v === "string" && (SECTORS as readonly string[]).includes(v);
+}
+
+/** Teknik servis durumları (kabul → teslimpipeline). */
+export const TS_DURUMLARI = [
+  "alindi",
+  "incelemede",
+  "parca_bekliyor",
+  "tamir_ediliyor",
+  "tamir_tamamlandi",
+  "teslime_hazir",
+  "teslim_edildi",
+] as const;
+export type TsDurum = (typeof TS_DURUMLARI)[number];
+
+/** Ayakkabı tamiri durumları. */
+export const AY_DURUMLARI = ["kabul", "islemde", "tamamlandi", "teslime_hazir", "teslim_edildi"] as const;
+export type AyDurum = (typeof AY_DURUMLARI)[number];
+
+/** Teknik serviste kullanılan yedek parça kalemi. */
+export type ServisParca = { ad: string; maliyet: number };
+
+/** Teknik servis iş kaydı (telefon/tablet/elektronik cihaz kabul-teslim). */
+export type TeknikServisIsi = {
+  id: string;
+  musteriId: string;
+  musteriAd: string;
+  musteriSoyad: string;
+  musteriTelefon: string;
+  cihazMarka: string;
+  cihazModel: string;
+  seriNo: string;
+  arizaBildirim: string;
+  arizaTespit: string;
+  yapilacakIslem: string;
+  parcalar: ServisParca[];
+  iscilikUcreti: number;
+  malzemeUcreti: number;
+  toplamUcret: number;
+  kapora: number;
+  /** Kalan = toplam - kapora (negatife inmez). */
+  kalan: number;
+  durum: TsDurum;
+  garantiGun: number;
+  garantiNot: string;
+  not: string;
+  kabulTarihi: string;
+  teslimTarihi: string | null;
+  olusturmaZamani: string;
+  guncellemeZamani: string;
+};
+
+export type TeknikServisGirdi = {
+  musteriId: string;
+  cihazMarka?: string;
+  cihazModel?: string;
+  seriNo?: string;
+  arizaBildirim?: string;
+  arizaTespit?: string;
+  yapilacakIslem?: string;
+  parcalar?: ServisParca[];
+  iscilikUcreti?: number;
+  malzemeUcreti?: number;
+  kapora?: number;
+  durum?: TsDurum;
+  garantiGun?: number;
+  garantiNot?: string;
+  not?: string;
+  kabulTarihi?: string;
+  teslimTarihi?: string | null;
+};
+
+/** Ayakkabı tamiri iş kaydı. */
+export type AyakkabiIsi = {
+  id: string;
+  musteriId: string;
+  musteriAd: string;
+  musteriSoyad: string;
+  musteriTelefon: string;
+  ayakkabiTur: string;
+  marka: string;
+  islem: string;
+  aciklama: string;
+  iscilikUcreti: number;
+  malzemeUcreti: number;
+  toplamUcret: number;
+  odenen: number;
+  /** Kalan = toplam - odenen (negatife inmez). */
+  kalan: number;
+  durum: AyDurum;
+  not: string;
+  kabulTarihi: string;
+  teslimTarihi: string | null;
+  olusturmaZamani: string;
+  guncellemeZamani: string;
+};
+
+export type AyakkabiGirdi = {
+  musteriId: string;
+  ayakkabiTur?: string;
+  marka?: string;
+  islem?: string;
+  aciklama?: string;
+  iscilikUcreti?: number;
+  malzemeUcreti?: number;
+  odenen?: number;
+  durum?: AyDurum;
+  not?: string;
+  kabulTarihi?: string;
+  teslimTarihi?: string | null;
+};

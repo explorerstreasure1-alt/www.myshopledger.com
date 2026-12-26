@@ -76,7 +76,7 @@ const en: Dict = {
   pro_plan: "Pro",
   per_month: "/month",
   start_free: "Open app",
-  go_pro: "Go Pro — $3/mo",
+  go_pro: "Go Pro",
   pro_active: "Pro active",
   payment: "Payment",
 };
@@ -131,7 +131,7 @@ const tr: Dict = {
   pro_plan: "Pro",
   per_month: "/ay",
   start_free: "Uygulamayı aç",
-  go_pro: "Pro'ya geç — $3/ay",
+  go_pro: "Pro'ya geç",
   pro_active: "Pro aktif",
   payment: "Ödeme",
 };
@@ -186,7 +186,7 @@ const ru: Dict = {
   pro_plan: "Про",
   per_month: "/мес",
   start_free: "Открыть",
-  go_pro: "Про — $3/мес",
+  go_pro: "Про",
   pro_active: "Про активен",
   payment: "Оплата",
 };
@@ -242,7 +242,7 @@ const de: Dict = {
   pro_plan: "Pro",
   per_month: "/Monat",
   start_free: "App öffnen",
-  go_pro: "Pro — $3/Monat",
+  go_pro: "Pro",
   pro_active: "Pro aktiv",
   payment: "Zahlung",
 };
@@ -297,7 +297,7 @@ const fr: Dict = {
   pro_plan: "Pro",
   per_month: "/mois",
   start_free: "Ouvrir l'app",
-  go_pro: "Pro — $3/mois",
+  go_pro: "Pro",
   pro_active: "Pro actif",
   payment: "Paiement",
 };
@@ -352,7 +352,7 @@ const es: Dict = {
   pro_plan: "Pro",
   per_month: "/mes",
   start_free: "Abrir app",
-  go_pro: "Pro — $3/mes",
+  go_pro: "Pro",
   pro_active: "Pro activo",
   payment: "Pago",
 };
@@ -407,7 +407,7 @@ const ar: Dict = {
   pro_plan: "احترافي",
   per_month: "/شهر",
   start_free: "افتح التطبيق",
-  go_pro: "احترافي — $3/شهر",
+  go_pro: "احترافي",
   pro_active: "احترافي مفعّل",
   payment: "الدفع",
 };

@@ -2,15 +2,18 @@
 
 import { useState } from "react";
 import { useT } from "@/lib/i18n";
-import { LEMON_DIRECT_URL } from "@/lib/billing";
+import { POLAR_DIRECT_LINKS } from "@/lib/polar-public";
 import { I } from "./ui-icon";
 
 export function ProBanner({ gun, email }: { gun: number; email: string }) {
-  const { t } = useT();
+  const { t, locale } = useT();
   const [kapali, setKapali] = useState(false);
   const [busy, setBusy] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
   if (kapali) return null;
+
+  // Dil-farkındalıklı yedek: Türkçe → TR tarife, diğer diller → global (LS DEĞİL, Polar)
+  const planKey = locale.startsWith("tr") ? ("tr" as const) : ("monthly" as const);
 
   async function proOl() {
     setBusy(true);
@@ -19,17 +22,16 @@ export function ProBanner({ gun, email }: { gun: number; email: string }) {
       const res = await fetch("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, locale }),
       });
       const json = (await res.json()) as { ok: boolean; url?: string; error?: string };
       if (json.ok && json.url) {
         window.location.href = json.url;
         return;
       }
-      // API anahtarı bozuksa direkt ödeme linkine düş (webhook e-postayla eşler)
-      window.location.href = LEMON_DIRECT_URL;
+      window.location.href = POLAR_DIRECT_LINKS[planKey];
     } catch (e) {
-      window.location.href = LEMON_DIRECT_URL;
+      window.location.href = POLAR_DIRECT_LINKS[planKey];
     } finally {
       setBusy(false);
     }
