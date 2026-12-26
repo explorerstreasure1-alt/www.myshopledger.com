@@ -39,6 +39,12 @@ export function AccountPanel({ initialSector }: { initialSector: string | null }
   const [msg, setMsg] = useState<string | null>(null);
   const [hata, setHata] = useState<string | null>(null);
 
+  // Şifre değiştirme (oturumdayken — mevcut şifre doğrulamalı)
+  const [pwForm, setPwForm] = useState({ current: "", next: "", next2: "" });
+  const [pwBusy, setPwBusy] = useState(false);
+  const [pwMsg, setPwMsg] = useState<string | null>(null);
+  const [pwErr, setPwErr] = useState<string | null>(null);
+
   useEffect(() => {
     fetch("/api/auth/me", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -90,6 +96,54 @@ export function AccountPanel({ initialSector }: { initialSector: string | null }
       setHata(t("hesabim_hata"));
     } finally {
       setBusy(null);
+    }
+  }
+
+  async function sifreDegistir() {
+    if (pwBusy) return;
+    setPwErr(null);
+    setPwMsg(null);
+    if (pwForm.next !== pwForm.next2) {
+      setPwErr(t("hesabim_pw_mismatch"));
+      return;
+    }
+    if (pwForm.next.length < 8) {
+      setPwErr(t("hesabim_pw_short"));
+      return;
+    }
+    setPwBusy(true);
+    try {
+      const res = await fetch("/api/auth/change-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ currentPassword: pwForm.current, newPassword: pwForm.next }),
+      });
+      const json = (await res.json()) as { ok?: boolean; error?: string };
+      if (res.ok && json.ok) {
+        setPwMsg(t("hesabim_pw_ok"));
+        setPwForm({ current: "", next: "", next2: "" });
+        return;
+      }
+      switch (json.error) {
+        case "invalid_credentials":
+          setPwErr(t("hesabim_pw_wrong"));
+          break;
+        case "same_password":
+          setPwErr(t("hesabim_pw_same"));
+          break;
+        case "password_too_short":
+          setPwErr(t("hesabim_pw_short"));
+          break;
+        case "rate_limited":
+          setPwErr(t("auth_err_rate"));
+          break;
+        default:
+          setPwErr(t("hesabim_hata"));
+      }
+    } catch {
+      setPwErr(t("hesabim_hata"));
+    } finally {
+      setPwBusy(false);
     }
   }
 
@@ -197,6 +251,47 @@ export function AccountPanel({ initialSector }: { initialSector: string | null }
             ) : null}
           </div>
           <p className="mt-2 text-[11px] text-slate-400">{t("sub_hint")}</p>
+        </section>
+
+        {/* Şifre değiştir */}
+        <section className="mt-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="text-sm font-bold text-slate-900">{t("hesabim_pw_title")}</h2>
+          <p className="mt-1 text-[11px] text-slate-400">{t("hesabim_pw_hint")}</p>
+          <div className="mt-3 grid gap-2 sm:max-w-sm">
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={pwForm.current}
+              onChange={(e) => setPwForm((p) => ({ ...p, current: e.target.value }))}
+              placeholder={t("hesabim_pw_current")}
+              className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-600"
+            />
+            <input
+              type="password"
+              autoComplete="new-password"
+              value={pwForm.next}
+              onChange={(e) => setPwForm((p) => ({ ...p, next: e.target.value }))}
+              placeholder={t("hesabim_pw_new")}
+              className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-600"
+            />
+            <input
+              type="password"
+              autoComplete="new-password"
+              value={pwForm.next2}
+              onChange={(e) => setPwForm((p) => ({ ...p, next2: e.target.value }))}
+              placeholder={t("hesabim_pw_new2")}
+              className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-600"
+            />
+            {pwErr ? <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700 ring-1 ring-rose-200">{pwErr}</p> : null}
+            {pwMsg ? <p className="rounded-xl bg-teal-50 px-3 py-2 text-xs text-teal-800 ring-1 ring-teal-200">{pwMsg}</p> : null}
+            <button
+              onClick={() => void sifreDegistir()}
+              disabled={pwBusy || !pwForm.current || !pwForm.next || !pwForm.next2}
+              className="min-h-11 rounded-full bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-700 disabled:opacity-50"
+            >
+              {pwBusy ? "…" : t("hesabim_pw_btn")}
+            </button>
+          </div>
         </section>
 
         {/* Sektör */}

@@ -13,6 +13,8 @@ type AdminUser = {
   emailVerified: boolean;
   role: string;
   plan: string;
+  /** İşletme faaliyet alanı (null = henüz seçmedi). */
+  sector: string | null;
   status: string;
   lockedUntil: Date | null;
   failedLoginAttempts: number;
@@ -20,6 +22,13 @@ type AdminUser = {
   createdAt: Date;
   hasRecoveryPin: boolean;
   activeSessions: number;
+};
+
+const SEKTOR_ETIKET: Record<string, string> = {
+  terzi: "Terzi",
+  kuru_temizleme: "Kuru temizleme",
+  teknik_servis: "Teknik servis",
+  ayakkabi: "Ayakkabı tamiri",
 };
 
 type SessionRow = {
@@ -262,6 +271,7 @@ export default function AdminPanel({ users: initialUsers, currentUserId }: { use
                   <th className="px-4 py-3">Soyisim</th>
                   <th className="px-4 py-3">E-posta</th>
                   <th className="px-4 py-3">Telefon</th>
+                  <th className="px-4 py-3">Sektör</th>
                   <th className="px-4 py-3">Kayıt</th>
                   <th className="px-4 py-3">Doğrulandı</th>
                   <th className="px-4 py-3">Durum</th>
@@ -274,7 +284,7 @@ export default function AdminPanel({ users: initialUsers, currentUserId }: { use
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filtreli.length === 0 ? (
-                  <tr><td colSpan={12} className="px-4 py-8 text-center text-slate-400">Kullanıcı bulunamadı.</td></tr>
+                  <tr><td colSpan={13} className="px-4 py-8 text-center text-slate-400">Kullanıcı bulunamadı.</td></tr>
                 ) : filtreli.map((u) => {
                   const kilitli = isLocked(u);
                   return (
@@ -283,6 +293,15 @@ export default function AdminPanel({ users: initialUsers, currentUserId }: { use
                       <td className="px-4 py-3">{u.soyad}</td>
                       <td className="px-4 py-3 font-mono text-xs">{u.email}</td>
                       <td className="px-4 py-3 font-mono text-xs">{u.telefon || "—"}</td>
+                      <td className="px-4 py-3">
+                        {u.sector ? (
+                          <span className="inline-flex rounded-full bg-teal-100 px-2 py-1 text-[11px] font-semibold text-teal-800">
+                            {SEKTOR_ETIKET[u.sector] ?? u.sector}
+                          </span>
+                        ) : (
+                          <span className="text-[11px] text-slate-400">Seçilmedi</span>
+                        )}
+                      </td>
                       <td className="px-4 py-3 text-xs">{fmtDate(u.createdAt)}</td>
                       <td className="px-4 py-3">
                         <span className={`inline-flex px-2 py-1 rounded-full text-[11px] font-semibold ${u.emailVerified ? "bg-teal-100 text-teal-800" : "bg-amber-100 text-amber-800"}`}>

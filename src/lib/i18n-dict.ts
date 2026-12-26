@@ -1,4 +1,4 @@
-import type { LocaleCode } from "./i18n";
+﻿import type { LocaleCode } from "./i18n";
 
 /** Full-app dictionaries (ledger body, reports, settings, toasts). Merged over base dicts in i18n.ts. */
 
@@ -421,7 +421,19 @@ const sektorTr: Record<string, string> = {
   hesabim_sector_ok: "Faaliyet alanı güncellendi.",
   hesabim_hata: "İşlem başarısız oldu. Lütfen tekrar deneyin.",
   hesabim_no_subscription: "Henüz aktif bir aboneliğiniz yok.",
+  hesabim_pw_title: "Şifre değiştir",
+  hesabim_pw_hint: "Şifrenizi hatırlamıyorsanız 'Şifremi unuttum' akışını kullanın (e-posta + gizli simge + PIN).",
+  hesabim_pw_current: "Mevcut şifre",
+  hesabim_pw_new: "Yeni şifre (en az 8 karakter)",
+  hesabim_pw_new2: "Yeni şifre (tekrar)",
+  hesabim_pw_btn: "Şifreyi güncelle",
+  hesabim_pw_ok: "Şifreniz güncellendi.",
+  hesabim_pw_wrong: "Mevcut şifre hatalı.",
+  hesabim_pw_mismatch: "Yeni şifreler eşleşmiyor.",
+  hesabim_pw_short: "Şifre en az 8 karakter olmalı.",
+  hesabim_pw_same: "Yeni şifre mevcut şifreyle aynı olamaz.",
   sub_manage_open: "Ödeme yönetim sayfası açıldı — iptal oradan tamamlanabilir.",
+  mem_cloud: "Bulut (veritabanı)", mem_customers: "Müşteriler",
   ts_title: "Teknik Servis", ts_back: "Defter", ts_yeni_is: "Yeni servis kaydı", ts_duzenle: "Servis kaydını düzenle",
   ts_ara: "Ara: müşteri, marka, IMEI…", ts_tumu: "Tümü", ts_yukleniyor: "Kayıtlar yükleniyor…", ts_yuklenemedi: "Kayıtlar yüklenemedi.",
   ts_bos: "Henüz servis kaydı yok. İlk cihaz kabulünü yukarıdan ekleyin.",
@@ -466,7 +478,19 @@ const sektorEn: Record<string, string> = {
   hesabim_sector_ok: "Business field updated.",
   hesabim_hata: "Operation failed. Please try again.",
   hesabim_no_subscription: "You have no active subscription yet.",
+  hesabim_pw_title: "Change password",
+  hesabim_pw_hint: "If you forgot your password, use the 'Forgot password' flow (email + secret icon + PIN).",
+  hesabim_pw_current: "Current password",
+  hesabim_pw_new: "New password (min 8 characters)",
+  hesabim_pw_new2: "Repeat new password",
+  hesabim_pw_btn: "Update password",
+  hesabim_pw_ok: "Your password has been updated.",
+  hesabim_pw_wrong: "Current password is incorrect.",
+  hesabim_pw_mismatch: "New passwords do not match.",
+  hesabim_pw_short: "Password must be at least 8 characters.",
+  hesabim_pw_same: "New password must differ from the current one.",
   sub_manage_open: "Payment management page opened — you can cancel there.",
+  mem_cloud: "Cloud (database)", mem_customers: "Customers",
   ts_title: "Technical Service", ts_back: "Ledger", ts_yeni_is: "New service record", ts_duzenle: "Edit service record",
   ts_ara: "Search: customer, brand, IMEI…", ts_tumu: "All", ts_yukleniyor: "Loading records…", ts_yuklenemedi: "Could not load records.",
   ts_bos: "No service records yet. Add the first device intake above.",
@@ -512,6 +536,7 @@ const sektorRu: Record<string, string> = {
   hesabim_hata: "Ошибка. Попробуйте ещё раз.",
   hesabim_no_subscription: "У вас ещё нет активной подписки.",
   sub_manage_open: "Открыта страница управления оплатой — там можно отменить.",
+  mem_cloud: "Облако (БД)", mem_customers: "Клиенты",
   ts_title: "Техсервис", ts_back: "Книга", ts_yeni_is: "Новая запись", ts_duzenle: "Изменить запись",
   ts_ara: "Поиск: клиент, марка, IMEI…", ts_tumu: "Все", ts_yukleniyor: "Загрузка…", ts_yuklenemedi: "Не удалось загрузить.",
   ts_bos: "Записей пока нет. Добавьте первый приём выше.",
@@ -552,6 +577,7 @@ const sektorDe: Record<string, string> = {
   hesabim_sector: "Branche", hesabim_sector_hint: "Branche hier ändern. Änderungen löschen keine Daten: alte Aufzeichnungen bleiben erhalten.",
   hesabim_sector_ok: "Branch aktualisiert.", hesabim_hata: "Vorgang fehlgeschlagen.", hesabim_no_subscription: "Kein aktives Abonnement.",
   sub_manage_open: "Seite zur Zahlungsverwaltung geöffnet.",
+  mem_cloud: "Cloud (Datenbank)", mem_customers: "Kunden",
   ts_title: "Technikservice", ts_yeni_is: "Neuer Auftrag", ay_title: "Schuhreparatur", ay_yeni_is: "Neuer Auftrag",
 };
 
@@ -570,6 +596,7 @@ const sektorFr: Record<string, string> = {
   hesabim_sector: "Secteur d'activité", hesabim_sector_hint: "Changez de secteur ici. Les données existantes sont conservées.",
   hesabim_sector_ok: "Secteur mis à jour.", hesabim_hata: "Échec.", hesabim_no_subscription: "Aucun abonnement actif.",
   sub_manage_open: "Page de gestion ouverte.",
+  mem_cloud: "Nuage (base de données)", mem_customers: "Clients",
   ts_title: "Service technique", ts_yeni_is: "Nouvel dossier", ay_title: "Cordonnerie", ay_yeni_is: "Nouveau dossier",
 };
 
@@ -588,6 +615,7 @@ const sektorEs: Record<string, string> = {
   hesabim_sector: "Sector", hesabim_sector_hint: "Cambie su sector aquí. Los datos se conservan.",
   hesabim_sector_ok: "Sector actualizado.", hesabim_hata: "Error.", hesabim_no_subscription: "Sin suscripción activa.",
   sub_manage_open: "Página de gestión abierta.",
+  mem_cloud: "Nube (base de datos)", mem_customers: "Clientes",
   ts_title: "Servicio técnico", ts_yeni_is: "Nueva orden", ay_title: "Zapatería", ay_yeni_is: "Nueva orden",
 };
 
@@ -606,6 +634,7 @@ const sektorAr: Record<string, string> = {
   hesabim_sector: "مجال النشاط", hesabim_sector_hint: "غيّر المجال من هنا. البيانات الحالية لا تُحذف.",
   hesabim_sector_ok: "تم التحديث.", hesabim_hata: "فشل.", hesabim_no_subscription: "لا يوجد اشتراك نشط.",
   sub_manage_open: "تم فتح صفحة الإدارة.",
+  mem_cloud: "سحابة (قاعدة بيانات)", mem_customers: "عملاء",
   ts_title: "خدمة تقنية", ts_yeni_is: "أمر جديد", ay_title: "إصلاح أحذية", ay_yeni_is: "أمر جديد",
 };
 

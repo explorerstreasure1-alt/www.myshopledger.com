@@ -428,8 +428,17 @@ async function main() {
   pr = await fetch(`${BASE}/admin`, { redirect: "manual", headers: { Cookie: `tailor_session=${admin.jar.get("tailor_session")}` } });
   check("Yönetici /admin'e erişebilir (200)", pr.status === 200, `status=${pr.status}`);
 
+  // Çok kullanıcılı SaaS: sectorsuz kullanıcı /app'e giremez → /secim (sektör seçim ekranı)
   pr = await fetch(`${BASE}/app`, { redirect: "manual", headers: { Cookie: userCookie } });
-  check("Giriş yapmış kullanıcı /app'i görebilir (200)", pr.status === 200, `status=${pr.status}`);
+  check("Sektörsüz giriş yapmış kullanıcı /app → /secim yönlendirmesi",
+    pr.status >= 300 && pr.status < 400 && (pr.headers.get("location") || "").includes("/secim"),
+    `status=${pr.status} loc=${pr.headers.get("location")}`);
+
+  r = await user.json("/api/sector", { method: "POST", body: { sector: "terzi" } });
+  check("Sektör seçimi (POST /api/sector)", r.status === 200 && r.data?.ok === true, `status=${r.status} data=${JSON.stringify(r.data)}`);
+
+  pr = await fetch(`${BASE}/app`, { redirect: "manual", headers: { Cookie: userCookie } });
+  check("Sektörünü seçmiş giriş yapmış kullanıcı /app'i görebilir (200)", pr.status === 200, `status=${pr.status}`);
 
   pr = await fetch(`${BASE}/app`, { redirect: "manual" });
   check("Oturumu olmayan /app → /giris yönlendirme", pr.status >= 300 && pr.status < 400 && (pr.headers.get("location") || "").includes("/giris"));

@@ -639,11 +639,14 @@ function KiraBolBolumu({ varsayilanAy, onKiraBol }: { varsayilanAy: number; onKi
 type HafizaBilgi = {
   mod: string;
   kayitSayisi: number;
-  mesajSayisi: number;
-  yedekSayisi: number;
-  sonYedek: string | null;
-  veriKlasoru: string;
-  groqAktif: boolean;
+  mesajSayisi?: number;
+  musteriSayisi?: number;
+  isletmeAdi?: string;
+  // Yalnızca eski dosya modunda dolu gelir; bulut (DB) modunda undefined
+  yedekSayisi?: number;
+  sonYedek?: string | null;
+  veriKlasoru?: string;
+  groqAktif?: boolean;
 };
 
 function HafizaBolumu({
@@ -680,7 +683,9 @@ function HafizaBolumu({
           <div className="mt-2 grid grid-cols-2 gap-2 text-sm md:grid-cols-4">
             <div className="rounded-xl bg-white/5 px-3 py-2">
               <p className="text-[10px] uppercase tracking-wider text-slate-400">{t("mem_mode")}</p>
-              <p className="font-semibold">{bilgi.mod === "postgres" ? t("mem_dbFile") : t("mem_file")}</p>
+              <p className="font-semibold">
+                {bilgi.mod === "bulut" ? t("mem_cloud") : bilgi.mod === "postgres" ? t("mem_dbFile") : t("mem_file")}
+              </p>
             </div>
             <div className="rounded-xl bg-white/5 px-3 py-2">
               <p className="text-[10px] uppercase tracking-wider text-slate-400">{t("mem_records")}</p>
@@ -688,16 +693,22 @@ function HafizaBolumu({
             </div>
             <div className="rounded-xl bg-white/5 px-3 py-2">
               <p className="text-[10px] uppercase tracking-wider text-slate-400">{t("mem_chat")}</p>
-              <p className="font-semibold tabular-nums">{bilgi.mesajSayisi}</p>
+              <p className="font-semibold tabular-nums">{bilgi.mesajSayisi ?? "—"}</p>
             </div>
             <div className="rounded-xl bg-white/5 px-3 py-2">
-              <p className="text-[10px] uppercase tracking-wider text-slate-400">{t("mem_backupCount")}</p>
-              <p className="font-semibold tabular-nums">{bilgi.yedekSayisi}</p>
+              <p className="text-[10px] uppercase tracking-wider text-slate-400">
+                {typeof bilgi.yedekSayisi === "number" ? t("mem_backupCount") : t("mem_customers")}
+              </p>
+              <p className="font-semibold tabular-nums">
+                {typeof bilgi.yedekSayisi === "number" ? bilgi.yedekSayisi : (bilgi.musteriSayisi ?? "—")}
+              </p>
             </div>
           </div>
-          <p className="mt-2 truncate text-[11px] text-slate-400" title={bilgi.veriKlasoru}>
-            {bilgi.veriKlasoru}
-          </p>
+          {bilgi.veriKlasoru ? (
+            <p className="mt-2 truncate text-[11px] text-slate-400" title={bilgi.veriKlasoru}>
+              {bilgi.veriKlasoru}
+            </p>
+          ) : null}
           <div className="mt-3 flex flex-wrap gap-2">
             <button type="button" onClick={onYedekIndir} className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-sm text-white">
               <I name="backup" size={14} /> {t("mem_download")}

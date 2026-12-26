@@ -35,8 +35,14 @@ export async function GET(request: Request) {
   }
 
   const ayarlar = await db.getAyarlar();
-  const kayitlar = await db.listKayitlar();
-  return NextResponse.json({ mod: "cloud", kayitSayisi: kayitlar.length, isletmeAdi: ayarlar.isletmeAdi });
+  const stats = await db.istatistik();
+  return NextResponse.json({
+    mod: "bulut",
+    kayitSayisi: stats.kayitSayisi,
+    musteriSayisi: stats.musteriSayisi,
+    mesajSayisi: stats.mesajSayisi,
+    isletmeAdi: ayarlar.isletmeAdi,
+  });
 }
 
 export async function POST(request: Request) {

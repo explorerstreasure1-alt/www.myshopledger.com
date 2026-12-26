@@ -454,9 +454,15 @@ async function executeIntent(intent: NlpIntent, kayitlar: Kayit[], ayarlar: Ayar
       return "Son otomatik yedeği geri yüklersem mevcut defterin, ayarların ve sohbet geçmişin yedekteki hale döner. Devam etmek için şu cümleyi yazın: ‘Son yedeği geri yükle, onaylıyorum.’";
     }
     const restored = await D.restoreLatestBackup();
-    return restored
-      ? `Son otomatik yedeği geri yükledim. Defterde ${restored.kayitlar.length} kayıt var.`
-      : "Geri yükleyebileceğim bir otomatik yedek bulamadım.";
+    if (restored) {
+      return `Son otomatik yedeği geri yükledim. Defterde ${restored.kayitlar.length} kayıt var.`;
+    }
+    // Bulut (DB) modunda otomatik dosya yedeği yoktur — kullanıcıya manuel akışı anlat
+    return [
+      "Otomatik geri yüklenebilecek bir yedek bulamadım (veriler bulutta, kullanıcı alanında tutuluyor).",
+      "Kendi yedeğini yönetebilirsin: Ayarlar → Hafıza → 'Yedeği indir' ile dosyayı indir;",
+      "geri dönmek için aynı ekrandan 'Yedekten geri yükle' ile o dosyayı yükle.",
+    ].join("\n");
   }
 
   if (intent.type === "reset_all") {

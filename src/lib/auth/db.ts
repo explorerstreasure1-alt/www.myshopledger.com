@@ -510,6 +510,7 @@ export const authDb = {
         emailVerified: users.emailVerified,
         role: users.role,
         plan: users.plan,
+        sector: users.sector,
         status: users.status,
         lockedUntil: users.lockedUntil,
         failedLoginAttempts: users.failedLoginAttempts,

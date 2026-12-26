@@ -61,6 +61,8 @@ export type ScopedDb = TenantDb & {
   userId: string;
   /** Kullanıcının seçtiği sektör (null = henüz seçmemiş). */
   sector: string | null;
+  /** Kullanıcı alanının hızlı istatistikleri (hafıza/backup ekranı için). */
+  istatistik(): Promise<{ kayitSayisi: number; musteriSayisi: number; mesajSayisi: number }>;
   // ---- Teknik servis modülü ----
   listTeknikServis(filtre?: { q?: string; durum?: string }): Promise<TeknikServisIsi[]>;
   getTeknikServis(id: string): Promise<TeknikServisIsi | null>;
@@ -1046,6 +1048,21 @@ export async function createScopedDb(userId: string, sector: string | null): Pro
     ...tenant,
     userId,
     sector,
+
+    async istatistik() {
+      await ensureWorkspace(userId);
+      const res = await d.execute(sql`
+        select (select count(*) from kayitlar where user_id = ${userId})::int as kayit,
+               (select count(*) from musteriler where user_id = ${userId})::int as musteri,
+               (select count(*) from sohbet_mesajlari where user_id = ${userId})::int as mesaj
+      `);
+      const row = (res as unknown as { rows: Array<Record<string, unknown>> }).rows?.[0] ?? {};
+      return {
+        kayitSayisi: Number(row.kayit ?? 0),
+        musteriSayisi: Number(row.musteri ?? 0),
+        mesajSayisi: Number(row.mesaj ?? 0),
+      };
+    },
 
     /* ---- Teknik servis ---- */
 
