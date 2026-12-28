@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ShieldCheck, Eye, EyeOff, Lock } from "lucide-react";
@@ -57,6 +57,12 @@ function GirisIcerik() {
   const [hata, setHata] = useState<string | null>(null);
   const [bilgi, setBilgi] = useState<string | null>(null);
   const [kilitli, setKilitli] = useState(false);
+  // Hesap silme veda bandı: ?silindi=1 parametresi MOUNT SONRASI okunur —
+  // statik prerender + hydration uyuşmazlığını (React #418) önler.
+  const [silindiGoster, setSilindiGoster] = useState(false);
+  useEffect(() => {
+    setSilindiGoster(searchParams.get("silindi") === "1");
+  }, [searchParams]);
 
   function nextPath(): string {
     try {
@@ -130,7 +136,7 @@ function GirisIcerik() {
           <p className="mt-1 text-center text-xs text-slate-500">{t("auth_login_sub")}</p>
 
           {/* Hesap silme sonrası veda bandı (/giris?silindi=1) */}
-          {searchParams.get("silindi") === "1" ? (
+          {silindiGoster ? (
             <p className="mt-3 rounded-xl bg-teal-50 px-3 py-2 text-center text-xs leading-relaxed text-teal-900 ring-1 ring-teal-200">
               {t("giris_silindi")}
             </p>

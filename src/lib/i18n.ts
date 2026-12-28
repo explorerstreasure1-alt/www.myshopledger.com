@@ -533,9 +533,19 @@ export function t(locale: LocaleCode, key: string): string {
 
 /** Reactive translator hook. Re-renders on language/currency change. */
 export function useT(): { locale: LocaleCode; t: (key: string) => string; intl: string; currency: string } {
-  const [locale, setLoc] = useState<LocaleCode>(() => getLocale());
-  const [currency, setCur] = useState<string>(() => getCurrency(getLocale()));
+  // HYDRATION GÜVENLİĞİ (React #418): Sunucu bu bileşenleri SSR'da "en"/"USD" ile
+  // renderer eder. İstemcide İLK render (hydration) localStorage'dan okuma yaparsa
+  // (ör. kullanıcı dili "tr") server HTML'i ile birebir uyuşmaz → "Hydration failed
+  // because the initial UI does not match" (minified React error #418). Bu yüzden:
+  // başlangıç değerleri SABİTTİR (server ile aynı); gerçek dil/para birimi mount
+  // SONRASI effect'te yüklenir. GlobalBar'ın dil seçicisi de aynı deseni kullanır.
+  const [locale, setLoc] = useState<LocaleCode>("en");
+  const [currency, setCur] = useState<string>("USD");
   useEffect(() => {
+    // Mount sonrası: kullanıcının gerçek tercihini yükle (localStorage/cookie/tahmin)
+    const ilk = getLocale();
+    setLoc(ilk);
+    setCur(getCurrency(ilk));
     const fn = (e: Event) => {
       const v = (e as CustomEvent).detail as LocaleCode;
       setLoc(v);

@@ -167,16 +167,80 @@ create index if not exists ayakkabi_durum_idx on ayakkabi_isleri (durum);
 
 let ensured: Promise<void> | null = null;
 
+/**
+ * TEŞHİS: son ensureBusinessTables denemesinin sonucu.
+ * Production'da (ör. Neon/permission/ownership hataları) kök nedenin PANELLERDE
+ * görünmesini sağlar — /api/health?diag=1 burayı döndürür.
+ */
+export type BusinessTablesDurum =
+  | { durum: "bekleniyor" }
+  | { durum: "hazir" }
+  | { durum: "hata"; adim: number; ifade: string; mesaj: string; kod?: string; zaman: string };
+
+let sonDurum: BusinessTablesDurum = { durum: "bekleniyor" };
+
+export function businessTablesDurum(): BusinessTablesDurum {
+  return sonDurum;
+}
+
+/**
+ * DDL'i TEK TEK ifadeler halinde çalıştırır.
+ * Neden tek tek: (a) çok ifadeli basit sorgu bazı pooler/ortamlarda (ör. Neon
+ * pgbouncer transaction modu, bazı proxy'ler) sorun çıkarabilir; (b) hangi
+ * ifadenin patladığı TAM olarak bilinir (teşhis). `--` yorum satırları ayıklanır.
+ */
+function ddlsAyir(ddl: string): string[] {
+  return ddl
+    .split("\n")
+    .filter((satir) => !satir.trim().startsWith("--"))
+    .join("\n")
+    .split(";")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
+
 /** İş tablolarını + çok kiracılı kolonları güvence altına alır (süreç başına bir kez). */
 export function ensureBusinessTables(): Promise<void> {
   if (!pool || !db) return Promise.resolve();
   ensured ??= ensureAuthTables()
-    .then(() => pool!.query(BUSINESS_DDL))
+    .then(async () => {
+      const ifadeler = ddlsAyir(BUSINESS_DDL);
+      for (let i = 0; i < ifadeler.length; i++) {
+        try {
+          await pool!.query(ifadeler[i]);
+        } catch (err) {
+          const e = err as { message?: string; code?: string };
+          sonDurum = {
+            durum: "hata",
+            adim: i + 1,
+            ifade: ifadeler[i].replace(/\s+/g, " ").slice(0, 160),
+            mesaj: String(e?.message ?? err).slice(0, 300),
+            kod: e?.code,
+            zaman: new Date().toISOString(),
+          };
+          console.error(
+            `[business-tables] DDL adım ${i + 1}/${ifadeler.length} başarısız:`,
+            sonDurum.ifade, "->", sonDurum.mesaj, sonDurum.kod ?? ""
+          );
+          throw err;
+        }
+      }
+      sonDurum = { durum: "hazir" };
+    })
     .then(() => backfillSingleOwner())
     .then(() => undefined)
     .catch((err) => {
       // Sonraki denemede tekrar çalışsın
       ensured = null;
+      if (sonDurum.durum !== "hata") {
+        sonDurum = {
+          durum: "hata",
+          adim: 0,
+          ifade: "(ddl-oncesi)",
+          mesaj: String((err as Error)?.message ?? err).slice(0, 300),
+          zaman: new Date().toISOString(),
+        };
+      }
       throw err;
     });
   return ensured;
