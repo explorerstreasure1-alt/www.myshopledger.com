@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { sql } from "drizzle-orm";
 import { db, hasDatabase } from "@/db";
 import { getSession } from "@/lib/auth/session";
@@ -22,9 +22,10 @@ export async function GET() {
   if (!hasDatabase || !db) {
     return NextResponse.json({ error: "db_not_configured" }, { status: 503 });
   }
+  const d = db as NonNullable<typeof db>;
 
   const adimlar: Array<{ adim: string; ok: boolean; detay?: string; hata?: string }> = [];
-  const dene = async (adim: string, fn: () => Promise<string | void>) => {
+  const dene = async (adim: string, fn: () => Promise<string | undefined>) => {
     try {
       const detay = await fn();
       adimlar.push({ adim, ok: true, detay });
@@ -44,7 +45,7 @@ export async function GET() {
 
   // 2) Gerçek şema: iş tablolarının kolonları (eski/uyumsuz şema teşhisi)
   await dene("information_schema", async () => {
-    const r = await db.execute(sql`
+    const r = await d.execute(sql`
       select table_name, column_name, data_type, is_nullable
       from information_schema.columns
       where table_schema = 'public'
@@ -62,25 +63,25 @@ export async function GET() {
 
   // 3) Kullanıcının kendi satırları (select'ler)
   await dene("select kullanici_ayarlar (kendi userId)", async () => {
-    const r = await db.execute(
+    const r = await d.execute(
       sql`select count(*)::int as n from kullanici_ayarlar where user_id = ${session.userId}`
     );
     return `n=${(r as unknown as { rows: Array<{ n: number }> }).rows?.[0]?.n}`;
   });
   await dene("select kayitlar (kendi userId)", async () => {
-    const r = await db.execute(
+    const r = await d.execute(
       sql`select count(*)::int as n from kayitlar where user_id = ${session.userId}`
     );
     return `n=${(r as unknown as { rows: Array<{ n: number }> }).rows?.[0]?.n}`;
   });
   await dene("select musteriler (kendi userId)", async () => {
-    const r = await db.execute(
+    const r = await d.execute(
       sql`select count(*)::int as n from musteriler where user_id = ${session.userId}`
     );
     return `n=${(r as unknown as { rows: Array<{ n: number }> }).rows?.[0]?.n}`;
   });
   await dene("select ziyaretler (kendi userId)", async () => {
-    const r = await db.execute(
+    const r = await d.execute(
       sql`select count(*)::int as n from ziyaretler where user_id = ${session.userId}`
     );
     return `n=${(r as unknown as { rows: Array<{ n: number }> }).rows?.[0]?.n}`;
@@ -92,7 +93,7 @@ export async function GET() {
     await dene("seed insert (transaction+rollback ile test)", async () => {
       const SENTINEL = "__diag_rollback__";
       try {
-        await db.transaction(async (tx) => {
+        await d.transaction(async (tx) => {
           await tx.execute(sql`
             insert into kullanici_ayarlar (user_id, isletme_adi, kira_tutari, kira_periyodu, aylik_kira_karsiligi, para_birimi, acilis_bakiyesi, guncelleme_zamani)
             values (${session.userId}, '__diag__', '0', 6, '0', 'USD', '0', now())
