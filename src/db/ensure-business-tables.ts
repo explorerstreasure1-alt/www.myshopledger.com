@@ -227,6 +227,7 @@ export function ensureBusinessTables(): Promise<void> {
       }
       sonDurum = { durum: "hazir" };
     })
+    .then(() => fixLegacyBusinessNotNull())
     .then(() => backfillSingleOwner())
     .then(() => undefined)
     .catch((err) => {
@@ -244,6 +245,42 @@ export function ensureBusinessTables(): Promise<void> {
       throw err;
     });
   return ensured;
+}
+
+/**
+ * LEGACY ŞEMA UYUMU (eski çok-işletmeli template veritabanları):
+ * ================================================================
+ * Eski sürümlerde `kayitlar` ve `sohbet_mesajlari` tabloları
+ * `business_id uuid NOT NULL` kolonuyla kurulmuştu (Supabase/çok-işletme
+ * template dönemi). Yeni çok-kiracılı katman business_id YAZMAZ → PostgreSQL
+ * 23502 "null value in column business_id violates not-null constraint" →
+ * tüm veri rotaları 500 / "/app: Veriler yüklenemedi".
+ *
+ * Çözüm (VERİ KORUMALI): kolon NULLABLE yapılır; eski satırların business_id
+ * değerleri AYNEN korunur, yeni satırlar user_id ile yazılır. Yalnızca kolon
+ * var ve NOT NULL ise çalışır (temiz/yeni DB'lerde no-op; idempotent).
+ * `alter table ... drop not null` sahiplik gerektirir — aynı bağlantı user_id
+ * kolonunu başarıyla ekleyebiliyorsa bu da çalışır (aynı yetki kümesi).
+ */
+async function fixLegacyBusinessNotNull(): Promise<void> {
+  if (!pool) return;
+  for (const t of ["kayitlar", "sohbet_mesajlari"]) {
+    try {
+      const col = await pool.query(
+        `select 1 from information_schema.columns
+          where table_schema = 'public' and table_name = $1
+            and column_name = 'business_id' and is_nullable = 'NO'
+          limit 1`,
+        [t]
+      );
+      if ((col.rowCount ?? 0) > 0) {
+        await pool.query(`alter table ${t} alter column business_id drop not null`);
+        console.log(`[business-tables] ${t}.business_id NOT NULL kaldırıldı (legacy template uyumu — veriler korundu).`);
+      }
+    } catch (err) {
+      console.warn(`[business-tables] ${t}.business_id ayarı atlandı:`, (err as Error)?.message);
+    }
+  }
 }
 
 /**
