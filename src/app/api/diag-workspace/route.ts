@@ -31,8 +31,16 @@ export async function GET() {
       adimlar.push({ adim, ok: true, detay });
       return true;
     } catch (e) {
-      const err = e as { message?: string; code?: string };
-      adimlar.push({ adim, ok: false, hata: `${err?.code ?? ""} ${String(err?.message ?? e).slice(0, 240)}` });
+      // drizzle hatayı sarar: gerçek PG hatası `cause` zincirindedir — onu ÖNE al
+      const err = e as { message?: string; code?: string; cause?: { message?: string; code?: string } };
+      const ozet = [
+        err?.code ?? "",
+        err?.cause?.code ? `cause:${err.cause.code}` : "",
+        String(err?.cause?.message ?? err?.message ?? e),
+      ]
+        .filter(Boolean)
+        .join(" | ");
+      adimlar.push({ adim, ok: false, hata: ozet.slice(0, 600) });
       return false;
     }
   };
