@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { parseSayi } from "@/lib/format";
 import { resolveDb } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
@@ -27,7 +28,9 @@ export async function POST(request: Request) {
     if (!musteriId) {
       return NextResponse.json({ error: "musteri_required" }, { status: 400 });
     }
-    const sayi = (v: unknown) => (v == null || v === "" ? undefined : Number(v));
+    // GLOBAL: "500,50" (tr/de ondalık virgül), "1.250,75", Arap rakamları — parseSayi çözer
+    const sayi = (v: unknown) =>
+      v == null || v === "" ? undefined : (parseSayi(v as string | number | null | undefined) ?? 0);
     const is = await db!.createTeknikServis({
       musteriId,
       cihazMarka: body.cihazMarka as string | undefined,

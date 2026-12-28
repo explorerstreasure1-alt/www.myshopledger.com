@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { parseSayi } from "@/lib/format";
 import { resolveDb } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
@@ -21,7 +22,9 @@ export async function PATCH(request: Request, ctx: RouteContext) {
   const { id } = await ctx.params;
   try {
     const body = (await request.json()) as Record<string, unknown>;
-    const sayi = (v: unknown) => (v == null || v === "" ? undefined : Number(v));
+    // GLOBAL: ondalık virgül/binlik ayraç/Arap rakamları desteği (parseSayi)
+    const sayi = (v: unknown) =>
+      v == null || v === "" ? undefined : (parseSayi(v as string | number | null | undefined) ?? 0);
     const is = await db!.updateTeknikServis(id, {
       cihazMarka: body.cihazMarka as string | undefined,
       cihazModel: body.cihazModel as string | undefined,

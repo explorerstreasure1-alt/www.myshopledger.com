@@ -129,6 +129,13 @@ function GirisIcerik() {
           <h1 className="mt-2 text-center text-2xl font-extrabold">{t("auth_login_t")}</h1>
           <p className="mt-1 text-center text-xs text-slate-500">{t("auth_login_sub")}</p>
 
+          {/* Hesap silme sonrası veda bandı (/giris?silindi=1) */}
+          {searchParams.get("silindi") === "1" ? (
+            <p className="mt-3 rounded-xl bg-teal-50 px-3 py-2 text-center text-xs leading-relaxed text-teal-900 ring-1 ring-teal-200">
+              {t("giris_silindi")}
+            </p>
+          ) : null}
+
           <form onSubmit={gonder} className="mt-4 grid gap-2">
             <input
               type="email"

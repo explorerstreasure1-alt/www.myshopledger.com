@@ -203,6 +203,19 @@ export const authDb = {
     return rows[0] ?? null;
   },
 
+  /**
+   * KULLANICIYI KALICI SİL (GDPR "unutmama/silme hakkı").
+   * ÖNEMLI: önce iş verisi ve oturum vb. temizlenmelidir (bkz. deleteAllUserData
+   * + delete-account rotası). users.id üzerindeki FK'ler (user_sessions,
+   * recovery_pins, password_reset_tokens, admin_recovery_tokens, account_lockouts)
+   * ON DELETE CASCADE ile otomatik silinir; security_audit_logs SET NULL olur.
+   */
+  async deleteUser(id: string): Promise<boolean> {
+    await requireDb();
+    const r = await db!.delete(users).where(eq(users.id, id)).returning({ id: users.id });
+    return r.length > 0;
+  },
+
   async incrementFailedLogin(id: string) {
     await requireDb();
     const rows = await db!

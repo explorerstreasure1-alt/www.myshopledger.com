@@ -11,8 +11,8 @@ function ok(name, cond, detay = "") {
   else { fail++; failures.push(`${name}${detay ? " — " + detay : ""}`); console.log(`  FAIL  ${name}${detay ? " — " + detay : ""}`); }
 }
 
-async function call(method, path, { body, cookie, raw = false } = {}) {
-  const headers = {};
+async function call(method, path, { body, cookie, raw = false, headers: extraHeaders } = {}) {
+  const headers = { ...(extraHeaders || {}) };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (cookie) headers.Cookie = cookie;
   const res = await fetch(BASE + path, {
@@ -23,7 +23,10 @@ async function call(method, path, { body, cookie, raw = false } = {}) {
   });
   const setCookie = res.headers.getSetCookie?.() ?? [];
   if (raw) return { res, setCookie, buf: Buffer.from(await res.arrayBuffer()) };
-  return { res, setCookie, json: await res.json().catch(() => null) };
+  const text = await res.text().catch(() => "");
+  let json = null;
+  try { json = text ? JSON.parse(text) : null; } catch { /* JSON olmayan yanıt */ }
+  return { res, setCookie, json, text };
 }
 
 // ---- Kayıt + giriş + sektör ----
@@ -112,9 +115,46 @@ const meAfter = await call("GET", "/api/auth/me", { cookie });
 ok("şifre değişimi sonrası mevcut oturum korunur", meAfter.res.status === 200 && meAfter.json?.authenticated === true, `status=${meAfter.res.status}`);
 const cookieYeni = (newLogin.setCookie[0] || "").split(";")[0];
 
-// ---- API: sifirla (EN SONA — veriyi siler) ----
+// ---- API: sifirla ----
 const sif = await call("POST", "/api/sifirla", { cookie: cookieYeni });
 ok("POST /api/sifirla", sif.res.status === 200 && Array.isArray(sif.json?.kayitlar), `status=${sif.res.status}`);
+
+// ---- GLOBAL: ondalık virgül girişi (tr/de "500,50" → 500.5) ----
+{
+  const m = await call("POST", "/api/musteriler", { cookie: cookieYeni, body: { ad: "Virgüllü", soyad: "Test", telefon: "05552223344" } });
+  const musteriId = m.json?.musteri?.id;
+  const j = await call("POST", "/api/teknik-servis", {
+    cookie: cookieYeni,
+    body: { musteriId, iscilikUcreti: "500,50", parcalar: [{ ad: "Panel", maliyet: "1.250,75" }], kapora: "100,25" },
+  });
+  const is = j.json?.is;
+  ok("GLOBAL: '500,50' → 500.5 (sunucu parseSayi)", is?.iscilikUcreti === 500.5, `iscilik=${is?.iscilikUcreti}`);
+  ok("GLOBAL: '1.250,75' → 1250.75 (parça)", is?.malzemeUcreti === 1250.75, `malzeme=${is?.malzemeUcreti}`);
+  ok("GLOBAL: toplam = işçilik+parça", is?.toplamUcret === 1751.25, `toplam=${is?.toplamUcret}`);
+  ok("GLOBAL: kapora '100,25' → 100.25", is?.kapora === 100.25, `kapora=${is?.kapora}`);
+
+  // ---- GLOBAL: fiş yerelleştirme (Accept-Language) ----
+  if (is?.id) {
+    const tr = await call("GET", `/fis/teknik-servis/${is.id}`, { cookie: cookieYeni, headers: { "Accept-Language": "tr-TR,tr;q=0.9" } });
+    ok("FİŞ: tr tarayıcı → Türkçe fiş", tr.res.status === 200 && tr.text.includes("Servis Kabul Fişi"), `status=${tr.res.status}`);
+    const en = await call("GET", `/fis/teknik-servis/${is.id}`, { cookie: cookieYeni, headers: { "Accept-Language": "en-US,en;q=0.9" } });
+    ok("FİŞ: en tarayıcı → İngilizce fiş", en.res.status === 200 && en.text.includes("Service Intake Slip"), `status=${en.res.status}`);
+    const de = await call("GET", `/fis/teknik-servis/${is.id}`, { cookie: cookieYeni, headers: { "Accept-Language": "de-DE,de;q=0.9" } });
+    ok("FİŞ: diğer dil → İngilizce fiş (global standart)", de.res.status === 200 && de.text.includes("Service Intake Slip"), `status=${de.res.status}`);
+  }
+}
+
+// ---- GDPR: hesap silme matrisi ----
+{
+  const wrong = await call("POST", "/api/auth/delete-account", { cookie: cookieYeni, body: { password: "YanlisSifre999!" } });
+  ok("GDPR: yanlış şifre → 401, silme YOK", wrong.res.status === 401 && wrong.json?.error === "invalid_credentials", `status=${wrong.res.status}`);
+  const meAfterWrong = await call("GET", "/api/auth/me", { cookie: cookieYeni });
+  ok("GDPR: yanlış şifreden sonra oturum hâlâ geçerli", meAfterWrong.res.status === 200, `status=${meAfterWrong.res.status}`);
+  const del = await call("POST", "/api/auth/delete-account", { cookie: cookieYeni, body: { password: yeniSifre } });
+  ok("GDPR: doğru şifre → hesap silindi", del.res.status === 200 && del.json?.ok === true, `status=${del.res.status}`);
+  const meAfter = await call("GET", "/api/auth/me", { cookie: cookieYeni });
+  ok("GDPR: silme sonrası oturum geçersiz (401)", meAfter.res.status === 401, `status=${meAfter.res.status}`);
+}
 
 // ---- Temizlik ----
 import pg from "pg";

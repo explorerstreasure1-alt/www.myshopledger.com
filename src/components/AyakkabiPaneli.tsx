@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useT } from "@/lib/i18n";
-import { formatMoneyLocale, toISODate } from "@/lib/format";
+import { formatMoneyLocale, parseSayi, toISODate } from "@/lib/format";
 import { AY_DURUMLARI, type AyakkabiIsi, type AyDurum } from "@/lib/types";
 import { I } from "./ui-icon";
 
@@ -156,13 +156,14 @@ export function AyakkabiPaneli() {
     void musterileriYukle("");
   }
 
+  // GLOBAL önizleme: parseSayi "500,50" / "1.250,75" / Arap rakamlarını da çözer
   const toplamOnizleme = useMemo(() => {
     if (!form) return 0;
-    return (Number(form.iscilikUcreti) || 0) + (Number(form.malzemeUcreti) || 0);
+    return (parseSayi(form.iscilikUcreti) ?? 0) + (parseSayi(form.malzemeUcreti) ?? 0);
   }, [form]);
   const kalanOnizleme = useMemo(() => {
     if (!form) return 0;
-    return Math.max(0, toplamOnizleme - (Number(form.odenen) || 0));
+    return Math.max(0, toplamOnizleme - (parseSayi(form.odenen) ?? 0));
   }, [form, toplamOnizleme]);
 
   async function kaydet() {
@@ -199,9 +200,10 @@ export function AyakkabiPaneli() {
         marka: form.marka,
         islem: form.islem === "other" ? form.islemSerbest.trim() : form.islem,
         aciklama: form.aciklama,
-        iscilikUcreti: form.iscilikUcreti === "" ? undefined : Number(form.iscilikUcreti),
-        malzemeUcreti: form.malzemeUcreti === "" ? undefined : Number(form.malzemeUcreti),
-        odenen: form.odenen === "" ? undefined : Number(form.odenen),
+        // Ücret alanları ham metin → sunucuda parseSayi ile çözülür (GLOBAL ondalık)
+        iscilikUcreti: form.iscilikUcreti === "" ? undefined : form.iscilikUcreti,
+        malzemeUcreti: form.malzemeUcreti === "" ? undefined : form.malzemeUcreti,
+        odenen: form.odenen === "" ? undefined : form.odenen,
         durum: form.mod === "duzenle" ? form.durum : undefined,
         not: form.not,
         kabulTarihi: form.kabulTarihi,

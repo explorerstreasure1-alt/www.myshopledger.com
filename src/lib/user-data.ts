@@ -6,6 +6,7 @@ import {
   ayakkabiIsleri,
   kullaniciAyarlar,
   kayitlar,
+  loginAttempts,
   musteriler,
   sohbetMesajlari,
   teknikServisIsleri,
@@ -378,6 +379,32 @@ async function ensureWorkspace(userId: string): Promise<void> {
   calisanKullanici.add(userId);
 }
 
+/* ========================= HESAP SILME (GDPR) ========================= */
+
+/**
+ * KULLANICININ TÜM İŞ VERİSİNİ kalıcı siler (hesap silme akışının parçası).
+ * users satırı authDb.deleteUser ile ayrıca silinir (FK cascade oturum/PIN/token'ı
+ * temizler). Bu fonksiyon FK'siz iş tablolarını + e-posta eşleşmeli deneme
+ * kayıtlarını (login_attempts) tek transaction'da temizler.
+ */
+export async function deleteAllUserData(userId: string, email: string): Promise<void> {
+  await ensureBusinessTables();
+  const d = db;
+  if (!d) throw new Error("DATABASE_URL is not configured");
+  await d.transaction(async (tx) => {
+    await tx.delete(kayitlar).where(eq(kayitlar.userId, userId));
+    await tx.delete(musteriler).where(eq(musteriler.userId, userId));
+    await tx.delete(ziyaretler).where(eq(ziyaretler.userId, userId));
+    await tx.delete(sohbetMesajlari).where(eq(sohbetMesajlari.userId, userId));
+    await tx.delete(teknikServisIsleri).where(eq(teknikServisIsleri.userId, userId));
+    await tx.delete(ayakkabiIsleri).where(eq(ayakkabiIsleri.userId, userId));
+    await tx.delete(kullaniciAyarlar).where(eq(kullaniciAyarlar.userId, userId));
+    // login_attempts FK'sizdir (e-posta/metin anahtarlı) — kullanıcı e-postasıyla temizle
+    await tx.delete(loginAttempts).where(eq(loginAttempts.email, email.toLowerCase()));
+  });
+  calisanKullanici.delete(userId);
+}
+
 /* ============================== FACTORY ============================== */
 
 export async function createScopedDb(userId: string, sector: string | null): Promise<ScopedDb> {
@@ -721,7 +748,7 @@ export async function createScopedDb(userId: string, sector: string | null): Pro
     async addZiyaret(input: ZiyaretGirdi) {
       await ensureWorkspace(userId);
       if (!(await musteriOwned(input.musteriId))) throw new Error("musteri_not_found");
-      const tutar = round2(Math.max(0, Number(input.tutar) || 0));
+      const tutar = round2(Math.max(0, num(input.tutar)));
       const row = {
         id: crypto.randomUUID(),
         userId,
@@ -731,7 +758,7 @@ export async function createScopedDb(userId: string, sector: string | null): Pro
         tarih: gecerliTarih(input.tarih),
         not: kisa(input.not, 500),
         durum: "hazirlaniyor",
-        odenen: Math.min(tutar, round2(Math.max(0, Number(input.odenen) || 0))).toFixed(2),
+        odenen: Math.min(tutar, round2(Math.max(0, num(input.odenen)))).toFixed(2),
         sector: sector ?? "terzi",
         olusturmaZamani: new Date(),
       };
@@ -750,7 +777,7 @@ export async function createScopedDb(userId: string, sector: string | null): Pro
       const mevcut = mapZiyaret(cur[0]);
       const next = {
         hizmet: patch.hizmet !== undefined ? kisa(patch.hizmet, 80) : mevcut.hizmet,
-        tutar: patch.tutar !== undefined ? round2(Math.max(0, Number(patch.tutar) || 0)) : mevcut.tutar,
+        tutar: patch.tutar !== undefined ? round2(Math.max(0, num(patch.tutar))) : mevcut.tutar,
         tarih: patch.tarih !== undefined ? gecerliTarih(patch.tarih) : mevcut.tarih,
         not: patch.not !== undefined ? kisa(patch.not, 500) : mevcut.not,
       };
@@ -1108,13 +1135,13 @@ export async function createScopedDb(userId: string, sector: string | null): Pro
       await ensureWorkspace(userId);
       if (!(await musteriOwned(input.musteriId))) throw new Error("musteri_not_found");
       const parcalar = parcalarOf(input.parcalar ?? []);
-      const iscilik = round2(Math.max(0, Number(input.iscilikUcreti) || 0));
+      const iscilik = round2(Math.max(0, num(input.iscilikUcreti)));
       const malzeme =
         input.malzemeUcreti != null
-          ? round2(Math.max(0, Number(input.malzemeUcreti) || 0))
+          ? round2(Math.max(0, num(input.malzemeUcreti)))
           : round2(parcalar.reduce((s, p) => s + p.maliyet, 0));
       const toplam = round2(iscilik + malzeme);
-      const kapora = Math.min(toplam, round2(Math.max(0, Number(input.kapora) || 0)));
+      const kapora = Math.min(toplam, round2(Math.max(0, num(input.kapora))));
       const durum: TsDurum =
         input.durum && (TS_DURUMLARI as readonly string[]).includes(input.durum) ? input.durum : "alindi";
       const kabulTarihi = gecerliTarih(input.kabulTarihi || toISODate());
@@ -1142,7 +1169,7 @@ export async function createScopedDb(userId: string, sector: string | null): Pro
         toplamUcret: toplam.toFixed(2),
         kapora: kapora.toFixed(2),
         durum,
-        garantiGun: Math.max(0, Math.floor(Number(input.garantiGun) || 0)),
+        garantiGun: Math.max(0, Math.floor(num(input.garantiGun))),
         garantiNot: kisa(input.garantiNot, 500),
         not: kisa(input.not, 1000),
         kabulTarihi,
@@ -1174,15 +1201,15 @@ export async function createScopedDb(userId: string, sector: string | null): Pro
       if (patch.yapilacakIslem !== undefined) set.yapilacakIslem = kisa(patch.yapilacakIslem, 2000);
       if (patch.garantiNot !== undefined) set.garantiNot = kisa(patch.garantiNot, 500);
       if (patch.not !== undefined) set.not = kisa(patch.not, 1000);
-      if (patch.garantiGun !== undefined) set.garantiGun = Math.max(0, Math.floor(Number(patch.garantiGun) || 0));
+      if (patch.garantiGun !== undefined) set.garantiGun = Math.max(0, Math.floor(num(patch.garantiGun)));
       if (patch.parcalar !== undefined) {
         const parcalar = parcalarOf(patch.parcalar);
         set.parcalar = parcalar;
         if (patch.malzemeUcreti == null) set.malzemeUcreti = round2(parcalar.reduce((s, p) => s + p.maliyet, 0)).toFixed(2);
       }
-      if (patch.malzemeUcreti !== undefined) set.malzemeUcreti = round2(Math.max(0, Number(patch.malzemeUcreti) || 0)).toFixed(2);
-      if (patch.iscilikUcreti !== undefined) set.iscilikUcreti = round2(Math.max(0, Number(patch.iscilikUcreti) || 0)).toFixed(2);
-      if (patch.kapora !== undefined) set.kapora = round2(Math.max(0, Number(patch.kapora) || 0)).toFixed(2);
+      if (patch.malzemeUcreti !== undefined) set.malzemeUcreti = round2(Math.max(0, num(patch.malzemeUcreti))).toFixed(2);
+      if (patch.iscilikUcreti !== undefined) set.iscilikUcreti = round2(Math.max(0, num(patch.iscilikUcreti))).toFixed(2);
+      if (patch.kapora !== undefined) set.kapora = round2(Math.max(0, num(patch.kapora))).toFixed(2);
       // Toplamı yeniden hesapla (değişen kalemler üzerinden)
       const iscilikYeni = set.iscilikUcreti !== undefined ? num(set.iscilikUcreti as string) : mevcut.iscilikUcreti;
       const malzemeYeni = set.malzemeUcreti !== undefined ? num(set.malzemeUcreti as string) : mevcut.malzemeUcreti;
@@ -1255,10 +1282,10 @@ export async function createScopedDb(userId: string, sector: string | null): Pro
     async createAyakkabi(input: AyakkabiGirdi) {
       await ensureWorkspace(userId);
       if (!(await musteriOwned(input.musteriId))) throw new Error("musteri_not_found");
-      const iscilik = round2(Math.max(0, Number(input.iscilikUcreti) || 0));
-      const malzeme = round2(Math.max(0, Number(input.malzemeUcreti) || 0));
+      const iscilik = round2(Math.max(0, num(input.iscilikUcreti)));
+      const malzeme = round2(Math.max(0, num(input.malzemeUcreti)));
       const toplam = round2(iscilik + malzeme);
-      const odenen = Math.min(toplam, round2(Math.max(0, Number(input.odenen) || 0)));
+      const odenen = Math.min(toplam, round2(Math.max(0, num(input.odenen))));
       const durum: AyDurum =
         input.durum && (AY_DURUMLARI as readonly string[]).includes(input.durum) ? input.durum : "kabul";
       const kabulTarihi = gecerliTarih(input.kabulTarihi || toISODate());
@@ -1310,13 +1337,13 @@ export async function createScopedDb(userId: string, sector: string | null): Pro
       if (patch.islem !== undefined) set.islem = kisa(patch.islem, 80);
       if (patch.aciklama !== undefined) set.aciklama = kisa(patch.aciklama, 2000);
       if (patch.not !== undefined) set.not = kisa(patch.not, 1000);
-      if (patch.iscilikUcreti !== undefined) set.iscilikUcreti = round2(Math.max(0, Number(patch.iscilikUcreti) || 0)).toFixed(2);
-      if (patch.malzemeUcreti !== undefined) set.malzemeUcreti = round2(Math.max(0, Number(patch.malzemeUcreti) || 0)).toFixed(2);
+      if (patch.iscilikUcreti !== undefined) set.iscilikUcreti = round2(Math.max(0, num(patch.iscilikUcreti))).toFixed(2);
+      if (patch.malzemeUcreti !== undefined) set.malzemeUcreti = round2(Math.max(0, num(patch.malzemeUcreti))).toFixed(2);
       const iscilikYeni = set.iscilikUcreti !== undefined ? num(set.iscilikUcreti as string) : mevcut.iscilikUcreti;
       const malzemeYeni = set.malzemeUcreti !== undefined ? num(set.malzemeUcreti as string) : mevcut.malzemeUcreti;
       const toplamYeni = round2(iscilikYeni + malzemeYeni);
       set.toplamUcret = toplamYeni.toFixed(2);
-      if (patch.odenen !== undefined) set.odenen = Math.min(toplamYeni, round2(Math.max(0, Number(patch.odenen) || 0))).toFixed(2);
+      if (patch.odenen !== undefined) set.odenen = Math.min(toplamYeni, round2(Math.max(0, num(patch.odenen)))).toFixed(2);
       if (patch.durum !== undefined && (AY_DURUMLARI as readonly string[]).includes(patch.durum)) {
         set.durum = patch.durum;
         if (patch.durum === "teslim_edildi" && !mevcut.teslimTarihi) set.teslimTarihi = toISODate();

@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useT } from "@/lib/i18n";
-import { formatMoneyLocale, toISODate } from "@/lib/format";
-import { TS_DURUMLARI, type ServisParca, type TeknikServisIsi, type TsDurum } from "@/lib/types";
+import { formatMoneyLocale, parseSayi, toISODate } from "@/lib/format";
+import { TS_DURUMLARI, type TeknikServisIsi, type TsDurum } from "@/lib/types";
 import { I } from "./ui-icon";
 
 /**
@@ -19,6 +19,10 @@ import { I } from "./ui-icon";
 
 type MusteriOpt = { id: string; ad: string; soyad: string; telefon: string };
 
+/** Form içi parça: maliyet HAM metin olarak tutulur (GLOBAL: "500,50" gibi yerel
+ *  ondalık gösterim yazarken değer kaybolmasın; gönderimde parseSayi ile sayıya çözülür). */
+type FormParca = { ad: string; maliyet: string };
+
 type FormDurum = {
   mod: "yeni" | "duzenle";
   id?: string;
@@ -32,7 +36,7 @@ type FormDurum = {
   arizaBildirim: string;
   arizaTespit: string;
   yapilacakIslem: string;
-  parcalar: ServisParca[];
+  parcalar: FormParca[];
   iscilikUcreti: string;
   kapora: string;
   garantiGun: string;
@@ -142,7 +146,7 @@ export function TeknikServisPaneli() {
         arizaBildirim: is.arizaBildirim,
         arizaTespit: is.arizaTespit,
         yapilacakIslem: is.yapilacakIslem,
-        parcalar: is.parcalar.length ? is.parcalar.map((p) => ({ ...p })) : [],
+        parcalar: is.parcalar.length ? is.parcalar.map((p) => ({ ad: p.ad, maliyet: String(p.maliyet ?? "") })) : [],
         iscilikUcreti: String(is.iscilikUcreti || ""),
         kapora: String(is.kapora || ""),
         garantiGun: is.garantiGun ? String(is.garantiGun) : "",
@@ -158,13 +162,14 @@ export function TeknikServisPaneli() {
     }
   }
 
+  // GLOBAL önizleme: parseSayi "500,50" / "1.250,75" / Arap rakamlarını da çözer
   const parcalarToplam = useMemo(
-    () => (form?.parcalar ?? []).reduce((s, p) => s + (Number(p.maliyet) || 0), 0),
+    () => (form?.parcalar ?? []).reduce((s, p) => s + (parseSayi(p.maliyet) ?? 0), 0),
     [form?.parcalar]
   );
   const toplamOnizleme = useMemo(() => {
     if (!form) return 0;
-    return (Number(form.iscilikUcreti) || 0) + parcalarToplam;
+    return (parseSayi(form.iscilikUcreti) ?? 0) + parcalarToplam;
   }, [form, parcalarToplam]);
 
   async function kaydet() {
@@ -204,10 +209,11 @@ export function TeknikServisPaneli() {
         arizaBildirim: form.arizaBildirim,
         arizaTespit: form.arizaTespit,
         yapilacakIslem: form.yapilacakIslem,
-        parcalar: form.parcalar,
-        iscilikUcreti: form.iscilikUcreti === "" ? undefined : Number(form.iscilikUcreti),
-        kapora: form.kapora === "" ? undefined : Number(form.kapora),
-        garantiGun: form.garantiGun === "" ? undefined : Number(form.garantiGun),
+        // Parça maliyetleri ham metin → sayıya parseSayi ile çözülür (GLOBAL ondalık)
+        parcalar: form.parcalar.map((p) => ({ ad: p.ad, maliyet: parseSayi(p.maliyet) ?? 0 })),
+        iscilikUcreti: form.iscilikUcreti === "" ? undefined : form.iscilikUcreti,
+        kapora: form.kapora === "" ? undefined : form.kapora,
+        garantiGun: form.garantiGun === "" ? undefined : form.garantiGun,
         garantiNot: form.garantiNot,
         not: form.not,
         durum: form.mod === "duzenle" ? form.durum : undefined,
@@ -444,10 +450,10 @@ export function TeknikServisPaneli() {
                       className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm"
                     />
                     <input
-                      value={String(p.maliyet ?? "")}
+                      value={p.maliyet}
                       onChange={(e) => {
                         const parcalar = [...form.parcalar];
-                        parcalar[i] = { ...parcalar[i], maliyet: Number(e.target.value) || 0 };
+                        parcalar[i] = { ...parcalar[i], maliyet: e.target.value };
                         setForm({ ...form, parcalar });
                       }}
                       inputMode="decimal"
@@ -466,7 +472,7 @@ export function TeknikServisPaneli() {
                 ))}
                 <button
                   type="button"
-                  onClick={() => setForm({ ...form, parcalar: [...form.parcalar, { ad: "", maliyet: 0 }] })}
+                  onClick={() => setForm({ ...form, parcalar: [...form.parcalar, { ad: "", maliyet: "" }] })}
                   className="min-h-11 rounded-xl bg-white px-3 py-2 text-xs font-semibold text-teal-700 ring-1 ring-teal-200 hover:bg-teal-50"
                 >
                   + {t("ts_parca_ekle")}
