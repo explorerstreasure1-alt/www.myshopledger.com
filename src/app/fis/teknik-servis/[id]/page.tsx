@@ -5,6 +5,7 @@ import { resolveDb } from "@/lib/tenant";
 import { PrintBtn } from "@/components/PrintBtn";
 import { DbHataKarti } from "@/components/DbHataKarti";
 import { fisDiliCoz, FIS, TS_DURUM_FIS } from "@/lib/fis-dil";
+import { sunucuDili, sunucuT } from "@/lib/dil-sunucu";
 import type { Ayarlar, TeknikServisIsi } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
@@ -26,6 +27,11 @@ export default async function FisTeknikServisPage({ params }: { params: Promise<
   const { db, gate } = await resolveDb();
   if (gate) redirect("/giris");
 
+  // Sunucu dili accept-language'den (hata kartları da yabancı arayüzde
+  // Türkçe sizmasın — PHASE 4)
+  const h = await headers();
+  const sunucuDil = sunucuDili(h);
+
   // DB çağrıları guard'lı: Neon kesintisi/tablo eksikğinde sayfa ÇÖKMEZ
   // ("Server Components render" hatası olmaz), anlaşılır kart gösterilir.
   // notFound/redirect try DIŞINDA — Next.js kontrol akışı hataları yutulmamalı.
@@ -39,10 +45,10 @@ export default async function FisTeknikServisPage({ params }: { params: Promise<
     dbHata = true;
     console.error("[fis/teknik-servis] veri hatası:", (err as Error)?.message);
   }
-  if (dbHata || !ayarlar) return <DbHataKarti baslik="Fiş yüklenemedi" yenileHref={`/fis/teknik-servis/${id}`} />;
+  if (dbHata || !ayarlar)
+    return <DbHataKarti dil={sunucuDil} baslik={sunucuT(sunucuDil, "hata_fis_t")} yenileHref={`/fis/teknik-servis/${id}`} />;
   if (!is) notFound();
 
-  const h = await headers();
   const dil = fisDiliCoz(h.get("accept-language"));
   const m = FIS[dil];
   const durumMetin = TS_DURUM_FIS[dil][is.durum] ?? TS_DURUM_FIS.en[is.durum] ?? is.durum;

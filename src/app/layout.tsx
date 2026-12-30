@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Caveat, DM_Sans, Literata, Noto_Naskh_Arabic, Noto_Sans } from "next/font/google";
+import { DilTespiti } from "@/components/DilTespiti";
 import "./globals.css";
 
 const caveat = Caveat({
@@ -67,7 +68,12 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" data-theme="notebook" translate="no" className={`${caveat.variable} ${literata.variable} ${dmSans.variable} ${notoSans.variable} ${notoArabic.variable}`}>
-      <body className="font-ui antialiased notranslate">{children}</body>
+      <body className="font-ui antialiased notranslate">
+        {/* Akıllı dil tespiti (PHASE 2/3): kayıtlı tercih yoksa + tarayıcı dili
+            desteklenmiyorsa IP ülke sinyalini kullanır. Görünmez, engellemez. */}
+        <DilTespiti />
+        {children}
+      </body>
     </html>
   );
 }

@@ -162,11 +162,79 @@ update users set email_verified = true where email_verified = false;
 
 let ensured: Promise<void> | null = null;
 
+/* ============================================================================
+   TELEFON BENZERSİZLİĞİ MIGRATION'I (talimat PHASE 12 §1/§6/§7 + PHASE 5)
+   ============================================================================
+   Amaç: TEK doğrulanmış numara = TEK hesap. Eşsizlik E.164 anahtarı
+   (users.telefon_e164) ÜZERİNDEN, kısmi UNIQUE indeksle DB seviyesinde
+   zorlanır; yarış koşulları indeks + transaction ile yakalanır.
+
+   Adımlar (hepsi idempotent, mevcut kullanıcılar SİLINMEZ/BERABER EDİLMEZ):
+   1) kolon yoksa ekle (telefon_e164 text not null default '')
+   2) BACKFILL: telefonu dolu ama e164'ü boş satırları libphonenumber ile
+      E.164'e çevirip doldur (eski TR hesapları korunur; çözülemeyen numara
+      boş kalır → indeksin DIŞINDA, app-katmanı kontrolü yine de çalışır)
+   3) Kısmi unique indeks: `where telefon_e164 <> ''`
+      · İndeks temiz oluşur → DB garantisi AÇIK.
+      · Eski kayıtlarda ÇAKIŞMA varsa indeks OLUŞMAZ (Postgres izin vermez);
+        çakışan gruplar KONSOLA + /api/health teşhisine RAPOR edilir,
+        otomatik silme/birleştirme YAPILMAZ (talimat §7: önce rapor, sonra
+        güvenli geçiş önerisi). App-katmanı kontrolü yeni kayıtları korur.
+   Hata durumunda auth akışı ASLA kırılmaz (fail-safe: uyarı + devam).
+   ========================================================================== */
+
+const TELEFON_INDEX = "users_telefon_e164_uidx";
+
+async function telefonBenzersizligiGuvenceAl(): Promise<void> {
+  if (!pool) return;
+  try {
+    await pool.query(
+      `alter table users add column if not exists telefon_e164 text not null default ''`
+    );
+
+    // ---- Backfill: eski satırları E.164'e çevir (tek tek; satır sayısı küçük) ----
+    const bos = await pool.query(
+      `select id, telefon from users where telefon_e164 = '' and telefon <> '' limit 5000`
+    );
+    const { normalizeTelefonE164 } = await import("@/lib/telefon");
+    for (const row of bos.rows as Array<{ id: string; telefon: string }>) {
+      const e164 = normalizeTelefonE164(row.telefon, "TR");
+      if (e164) {
+        await pool.query(`update users set telefon_e164 = $1 where id = $2 and telefon_e164 = ''`, [e164, row.id]);
+      }
+    }
+
+    // ---- Kısmi unique indeks (best-effort: eski çakışma varsa raporla, kırma) ----
+    try {
+      await pool.query(
+        `create unique index if not exists ${TELEFON_INDEX} on users (telefon_e164) where telefon_e164 <> ''`
+      );
+    } catch {
+      const cakismalar = await pool.query(
+        `select telefon_e164, count(*)::int as adet, array_agg(email) as mailler
+           from users
+          where telefon_e164 <> ''
+          group by telefon_e164
+         having count(*) > 1
+          limit 50`
+      );
+      console.warn(
+        "[auth] Telefon benzersizlik indeksi OLUŞTURULAMADI — eski kayıtlarda çakışma var (otomatik silme/birleştirme YAPILMADI). " +
+          "Rapor: " + JSON.stringify(cakismalar.rows)
+      );
+    }
+  } catch (err) {
+    // Migration başarısız olsa bile auth çalışmaya devam eder (app-katmanı kontrolü durur).
+    console.warn("[auth] Telefon benzersizlik migration'ı atlandı:", (err as Error)?.message);
+  }
+}
+
 /** Tabloları güvence altına alır. Aynı süreçte yalnızca bir kez çalışır. */
 export function ensureAuthTables(): Promise<void> {
   if (!pool) return Promise.resolve();
   ensured ??= pool
     .query(AUTH_DDL)
+    .then(() => telefonBenzersizligiGuvenceAl())
     .then(() => undefined)
     .catch((err) => {
       // Hata durumunda bir sonraki denemede tekrar çalışsın

@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useT } from "@/lib/i18n";
+import { ULKELER } from "@/lib/ulkeler";
+import { normalizeTelefonE164 } from "@/lib/telefon";
 import { I, type IconName } from "./ui-icon";
 
 /**
@@ -45,6 +47,13 @@ export function AccountPanel({ initialSector }: { initialSector: string | null }
   const [pwBusy, setPwBusy] = useState(false);
   const [pwMsg, setPwMsg] = useState<string | null>(null);
   const [pwErr, setPwErr] = useState<string | null>(null);
+
+  // Telefon değiştirme (PHASE 12 §5) — mevcut şifre doğrulamalı, yeni numara
+  // E.164'e çözülür ve başka bir hesaba bağlıysa REDDEDİLİR (genel mesaj).
+  const [telForm, setTelForm] = useState({ telefon: "", ulke: "TR", sifre: "" });
+  const [telBusy, setTelBusy] = useState(false);
+  const [telMsg, setTelMsg] = useState<string | null>(null);
+  const [telErr, setTelErr] = useState<string | null>(null);
 
   // Hesap silme (GDPR/KVKK silme hakkı) — mevcut şifre doğrulamalı, geri alınamaz
   const [dangerOpen, setDangerOpen] = useState(false);
@@ -151,6 +160,56 @@ export function AccountPanel({ initialSector }: { initialSector: string | null }
       setPwErr(t("hesabim_hata"));
     } finally {
       setPwBusy(false);
+    }
+  }
+
+  async function telefonDegistir() {
+    if (telBusy) return;
+    setTelErr(null);
+    setTelMsg(null);
+    // İstemci ön kontrol (asıl doğrulama sunucuda): E.164'e çözülmeli
+    if (!normalizeTelefonE164(telForm.telefon, telForm.ulke)) {
+      setTelErr(t("auth_bad_phone"));
+      return;
+    }
+    if (!telForm.sifre) {
+      setTelErr(t("hesabim_pw_current"));
+      return;
+    }
+    setTelBusy(true);
+    try {
+      const res = await fetch("/api/auth/change-phone", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ telefon: telForm.telefon.trim(), telefonUlke: telForm.ulke, password: telForm.sifre }),
+      });
+      const json = (await res.json()) as { ok?: boolean; error?: string; telefon?: string };
+      if (res.ok && json.ok) {
+        setTelMsg(t("hesabim_tel_ok"));
+        setTelForm({ telefon: "", ulke: telForm.ulke, sifre: "" });
+        if (json.telefon && user) setUser({ ...user, telefon: json.telefon });
+        return;
+      }
+      switch (json.error) {
+        case "invalid_credentials":
+          setTelErr(t("hesabim_pw_wrong"));
+          break;
+        case "phone_unavailable":
+          setTelErr(t("hesabim_tel_kayitli"));
+          break;
+        case "invalid_phone":
+          setTelErr(t("auth_bad_phone"));
+          break;
+        case "rate_limited":
+          setTelErr(t("auth_err_rate"));
+          break;
+        default:
+          setTelErr(t("hesabim_hata"));
+      }
+    } catch {
+      setTelErr(t("hesabim_hata"));
+    } finally {
+      setTelBusy(false);
     }
   }
 
@@ -329,6 +388,56 @@ export function AccountPanel({ initialSector }: { initialSector: string | null }
               className="min-h-11 rounded-full bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-700 disabled:opacity-50"
             >
               {pwBusy ? "…" : t("hesabim_pw_btn")}
+            </button>
+          </div>
+        </section>
+
+        {/* Telefon değiştir (PHASE 12 §5): şifre doğrulamalı + benzersizlik kontrollü.
+            Abonelik/hesap geçmişi korunur; yalnızca telefon alanı güncellenir. */}
+        <section className="mt-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-sm">
+          <h2 className="text-sm font-bold text-slate-900">{t("hesabim_tel_title")}</h2>
+          <p className="mt-1 text-[11px] text-slate-400">{t("hesabim_tel_hint")}</p>
+          <div className="mt-3 grid gap-2 sm:max-w-sm">
+            <div className="grid grid-cols-[minmax(104px,128px)_1fr] gap-2">
+              <select
+                value={telForm.ulke}
+                onChange={(e) => setTelForm((p) => ({ ...p, ulke: e.target.value }))}
+                aria-label={t("auth_ulke")}
+                title={t("auth_ulke")}
+                className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-2 py-2 text-sm outline-none focus:border-teal-600 [&>option]:text-slate-900"
+              >
+                {ULKELER.map((u) => (
+                  <option key={u.kod} value={u.kod}>
+                    {u.dial} {u.ad}
+                  </option>
+                ))}
+              </select>
+              <input
+                autoComplete="tel"
+                inputMode="tel"
+                dir="ltr"
+                value={telForm.telefon}
+                onChange={(e) => setTelForm((p) => ({ ...p, telefon: e.target.value }))}
+                placeholder={t("hesabim_tel_yeni")}
+                className="min-h-11 w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-600"
+              />
+            </div>
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={telForm.sifre}
+              onChange={(e) => setTelForm((p) => ({ ...p, sifre: e.target.value }))}
+              placeholder={t("hesabim_pw_current")}
+              className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm outline-none focus:border-teal-600"
+            />
+            {telErr ? <p className="rounded-xl bg-rose-50 px-3 py-2 text-xs text-rose-700 ring-1 ring-rose-200">{telErr}</p> : null}
+            {telMsg ? <p className="rounded-xl bg-teal-50 px-3 py-2 text-xs text-teal-800 ring-1 ring-teal-200">{telMsg}</p> : null}
+            <button
+              onClick={() => void telefonDegistir()}
+              disabled={telBusy || !telForm.telefon || !telForm.sifre}
+              className="min-h-11 rounded-full bg-slate-900 px-4 py-2 text-xs font-bold text-white hover:bg-slate-700 disabled:opacity-50"
+            >
+              {telBusy ? "…" : t("hesabim_tel_btn")}
             </button>
           </div>
         </section>

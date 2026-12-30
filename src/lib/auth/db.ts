@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull, like, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, like, lt, ne, sql } from "drizzle-orm";
 import { db } from "@/db";
 import {
   users,
@@ -123,11 +123,13 @@ export const authDb = {
     ad: string;
     soyad: string;
     telefon: string;
+    /** E.164 normalize numara ("+90...") — TEK numara = TEK hesap anahtarı (PHASE 12 §1). */
+    telefonE164?: string;
     email: string;
     passwordHash: string;
     gizliIconId: string;
     role?: string;
-  }): Promise<{ user: typeof users.$inferSelect; pin: string } | { emailExists: true }> {
+  }): Promise<{ user: typeof users.$inferSelect; pin: string } | { emailExists: true } | { phoneExists: true }> {
     await requireDb();
 
     // Önce açık varlık kontrolü (NFD fallback'li): düzeltme öncesinden NFD formatta
@@ -135,6 +137,19 @@ export const authDb = {
     // aynı posta kutusu için iki kimlik oluşabilir. Yarışlar UNIQUE kısıtıyla korunur.
     const mevcut = await this.getUserByEmail(input.email);
     if (mevcut) return { emailExists: true };
+
+    // TELEFON benzersizliği (PHASE 12 §1) — app-katmanı ön kontrol: aynı E.164
+    // numara başka bir hesapta varsa ikinci hesap YARATILMAZ. DB'deki kısmi
+    // unique indeks yarış koşullarını da kapatır (23505 → phoneExists).
+    const telE164 = String(input.telefonE164 ?? "").trim();
+    if (telE164) {
+      const telVar = await db!
+        .select({ id: users.id })
+        .from(users)
+        .where(eq(users.telefonE164, telE164))
+        .limit(1);
+      if (telVar[0]) return { phoneExists: true };
+    }
 
     const emailNormalized = normalizeEmail(input.email);
     for (let deneme = 0; deneme < PIN_MAX_DENEME; deneme++) {
@@ -149,6 +164,7 @@ export const authDb = {
               ad: input.ad,
               soyad: input.soyad,
               telefon: input.telefon,
+              telefonE164: telE164,
               email: emailNormalized,
               passwordHash: input.passwordHash,
               gizliIconId: input.gizliIconId,
@@ -178,11 +194,46 @@ export const authDb = {
           // Eşzamanlı kayıtta e-posta çakışması → mevcut hesap şablonu
           return { emailExists: true };
         }
+        if (constraint === "users_telefon_e164_uidx") {
+          // Eşzamanlı kayıtta TELEFON çakışması (yarış koşulu korumalı) →
+          // ikinci hesap YARATILMAZ; çağıran genel şablonu çevirir.
+          return { phoneExists: true };
+        }
         throw err;
       }
     }
     // 12 denemede bile benzersiz PIN üretilemedi (pratikte imkânsız) — PIN'siz hesap YARATMA
     throw new Error("pin_generation_failed");
+  },
+
+  /**
+   * TELEFON DEĞİŞTİRME (talimat PHASE 12 §5) — oturumlu + şifre doğrulamalı akış
+   * için tek geçiş noktası. Güvenlik kuralları:
+   *  - Yeni numara E.164 olmalı ve BAŞKA bir hesaba ait OLMAMALI (yarış dahil:
+   *    partial unique indeks + ön kontrol; 23505 → "phone_exists").
+   *  - Hesap geçmişi/abonelik kayıtları AYNEN korunur (yalnızca telefon alanları).
+   *  - Başkasının numarasınıgirerek hesap ELE GEÇİRİLEMEZ: rota önce mevcut
+   *    şifreyi doğrular (bkz. /api/auth/change-phone).
+   */
+  async updateTelefon(id: string, telefon: string, telefonE164: string): Promise<{ ok: true } | { phoneExists: true }> {
+    await requireDb();
+    const mevcut = await db!
+      .select({ id: users.id })
+      .from(users)
+      .where(and(eq(users.telefonE164, telefonE164), ne(users.id, id)))
+      .limit(1);
+    if (mevcut[0]) return { phoneExists: true };
+    try {
+      await db!
+        .update(users)
+        .set({ telefon, telefonE164, updatedAt: new Date() })
+        .where(eq(users.id, id));
+      return { ok: true };
+    } catch (err) {
+      const constraint = uniqueViolationConstraint(err);
+      if (constraint === "users_telefon_e164_uidx") return { phoneExists: true };
+      throw err;
+    }
   },
 
   async updateUser(id: string, patch: Partial<{

@@ -16,14 +16,13 @@ const YONETICI = {
 };
 
 function YoneticiKart() {
+  const { t } = useT();
   return (
     <div className="mt-4 rounded-2xl bg-slate-50 p-4 text-center ring-1 ring-slate-200">
-      <p className="text-xs font-bold uppercase tracking-[0.15em] text-slate-500">Hesabınıza erişemiyor musunuz?</p>
-      <p className="mt-2 text-xs leading-relaxed text-slate-600">
-        Tüm hesap kurtarma ve doğrulama aşamalarını tamamlayamadınız. Hesabınızın tekrar açılması için lütfen yöneticimizle iletişime geçin.
-      </p>
+      <p className="text-xs font-bold uppercase tracking-[0.15em] text-slate-500">{t("yonetici_baslik")}</p>
+      <p className="mt-2 text-xs leading-relaxed text-slate-600">{t("yonetici_metin")}</p>
       <p className="mt-2 text-xs text-slate-700">
-        <span className="font-semibold">Yönetici:</span> {YONETICI.ad}
+        <span className="font-semibold">{t("yonetici_label")}</span> {YONETICI.ad}
       </p>
       <div className="mt-2 flex flex-col items-center gap-1 text-xs">
         <a href={`mailto:${YONETICI.email}`} className="font-semibold text-teal-700 underline underline-offset-4 hover:text-teal-900">

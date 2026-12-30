@@ -6,6 +6,8 @@ import { useT } from "@/lib/i18n";
 import { AnimatedLedgerBg } from "@/components/AnimatedLedgerBg";
 import { GlobalBar } from "@/components/GlobalBar";
 import { GizliSimgeSecici } from "@/components/gizli-simge";
+import { ULKELER } from "@/lib/ulkeler";
+import { normalizeTelefonE164 } from "@/lib/telefon";
 
 /**
  * KAYIT SAYFASI (talimat §1-§4)
@@ -23,7 +25,7 @@ export default function KayitPage() {
   const { t } = useT();
   const [step, setStep] = useState<"form" | "pin" | "existing">("form");
   const [form, setForm] = useState({
-    ad: "", soyad: "", telefon: "", email: "", password: "", passwordConfirm: "",
+    ad: "", soyad: "", telefon: "", telefonUlke: "TR", email: "", password: "", passwordConfirm: "",
     gizliIconId: "",
   });
   const [busy, setBusy] = useState(false);
@@ -39,6 +41,7 @@ export default function KayitPage() {
     password_too_long: t("auth_pass_long"),
     invalid_secret_icon: t("auth_bad_icon"),
     invalid_email: t("auth_bad_email"),
+    invalid_phone: t("auth_bad_phone"),
     rate_limited: t("auth_err_rate"),
     auth_not_configured: t("auth_err_not_configured"),
     server_error: t("auth_server_error"),
@@ -58,6 +61,9 @@ export default function KayitPage() {
     if (!gizliIconId) { setHata(t("auth_icon_required")); return; }
     if (password !== passwordConfirm) { setHata(t("auth_pass_mismatch")); return; }
     if (password.length < 8) { setHata(t("auth_pass_short")); return; }
+    // İstemci ön kontrol (asıl doğrulama SUNUCUDA — E.164): "+..." ile başlıyorsa
+    // uluslararası, değilse seçili ülkenin yerel biçimi çözülür.
+    if (!normalizeTelefonE164(telefon, form.telefonUlke)) { setHata(t("auth_bad_phone")); return; }
 
     setBusy(true);
     setHata(null);
@@ -66,7 +72,8 @@ export default function KayitPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ad: ad.trim(), soyad: soyad.trim(), telefon: telefon.trim(), email: email.trim().toLowerCase(),
+          ad: ad.trim(), soyad: soyad.trim(), telefon: telefon.trim(), telefonUlke: form.telefonUlke,
+          email: email.trim().toLowerCase(),
           password, passwordConfirm, gizliIconId,
         }),
       });
@@ -121,11 +128,30 @@ export default function KayitPage() {
                 value={form.soyad} onChange={(e) => setField("soyad", e.target.value)}
                 placeholder={t("auth_surname_ph")} className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-base outline-none focus:border-teal-600 sm:text-sm"
               />
-              <input
-                autoComplete="tel" required
-                value={form.telefon} onChange={(e) => setField("telefon", e.target.value)}
-                placeholder={t("auth_phone_ph")} className="min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-base outline-none focus:border-teal-600 sm:text-sm"
-              />
+              {/* ULUSLARARASI TELEFON (PHASE 5): ülke/alankodu seçici + numara.
+                  "+..." ile başlıyorsa ülke seçimi yok sayılır (uluslararası çözüm);
+                  yerel format seçili ülkeye göre doğrulanır. Sunucu E.164'e çevirir. */}
+              <div className="grid grid-cols-[minmax(104px,128px)_1fr] gap-2">
+                <select
+                  value={form.telefonUlke}
+                  onChange={(e) => setField("telefonUlke", e.target.value)}
+                  aria-label={t("auth_ulke")}
+                  title={t("auth_ulke")}
+                  className="min-h-11 w-full rounded-xl border border-slate-300 bg-white px-2 py-2 text-base outline-none focus:border-teal-600 sm:text-sm [&>option]:text-slate-900"
+                >
+                  {ULKELER.map((u) => (
+                    <option key={u.kod} value={u.kod}>
+                      {u.dial} {u.ad}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  autoComplete="tel" required
+                  inputMode="tel" dir="ltr"
+                  value={form.telefon} onChange={(e) => setField("telefon", e.target.value)}
+                  placeholder={t("auth_phone_ph")} className="min-h-11 w-full min-w-0 rounded-xl border border-slate-300 px-3 py-2 text-base outline-none focus:border-teal-600 sm:text-sm"
+                />
+              </div>
               <input
                 autoComplete="email" required type="email"
                 value={form.email} onChange={(e) => setField("email", e.target.value)}

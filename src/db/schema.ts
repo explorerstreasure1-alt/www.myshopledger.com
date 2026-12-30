@@ -184,6 +184,13 @@ export const users = pgTable("users", {
   telefon: text("telefon").notNull().default(""),
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
+  /**
+   * Telefonun E.164 standardı hâli ("+905521234567") — TEK numara = TEK hesap
+   * kuralının anahtarı (talimat PHASE 12 §1). Partial UNIQUE indeks bu kolonu
+   * korur (yalnızca boş olmayanlar); eski kayıtlar migration adımlarında
+   * libphonenumber ile geriye doldurulur. Boş = çözülemedi → indeks dışında.
+   */
+  telefonE164: text("telefon_e164").notNull().default(""),
   /** Eski (metin tabanlı) gizli nesne — yalnızca geriye uyumluluk için durur; yeni kayıtlarda boş. */
   gizliNesne: text("gizli_nesne").notNull().default(""),
   /** Yeni gizli simge kimliği (icon_id) — bkz. src/lib/gizli-simgeler.ts. Görünen görsel değil, sabit kimlik. */
