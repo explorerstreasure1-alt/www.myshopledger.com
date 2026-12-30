@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Ayarlar, RaporOzet } from "@/lib/types";
-import { formatMoneyLocale, formatDate, formatDateLong } from "@/lib/format";
+import { formatMoneyLocale, formatDate, formatDateLong, parseSayi, sayiVeyaSifir } from "@/lib/format";
 import { gonderRapor, raporCanvas, raporJpgIndir, type GonderFormati } from "@/lib/rapor-gorsel";
 import { waGonderenOnay } from "@/lib/wa-mesaj";
 import { I } from "./ui-icon";
@@ -110,13 +110,15 @@ export function ReportModal({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-auto bg-black/55 p-3 print:static print:bg-white print:p-0">
-      <div className="print-root my-4 w-full max-w-4xl rounded-2xl bg-[#fafafa] text-slate-900 shadow-2xl print:my-0 print:max-w-none print:rounded-none print:shadow-none">
-        <div className="no-print flex flex-wrap items-center gap-2 border-b border-slate-200 px-5 py-3">
-          <div className="mr-auto">
-            <p className="font-hand text-3xl leading-none">{title}</p>
-            <p className="text-xs text-slate-600">{subtitle}</p>
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/55 p-2 sm:p-3 print:static print:bg-white print:p-0">
+      <div className="print-root my-2 w-full max-w-4xl rounded-2xl bg-[#fafafa] text-slate-900 shadow-2xl print:my-0 print:max-w-none print:rounded-none print:shadow-none">
+        <div className="no-print flex flex-wrap items-center gap-2 border-b border-slate-200 px-4 py-3 sm:px-5">
+          <div className="mr-auto min-w-0 flex-1 basis-full sm:basis-auto">
+            <p className="font-hand truncate text-2xl leading-none sm:text-3xl">{title}</p>
+            <p className="truncate text-xs text-slate-600">{subtitle}</p>
           </div>
+          {/* Mobilde düğmeler yatay kaydırmalı tek çubuk; masaüstünde normal sarma */}
+          <div className="scroll-thin -mx-4 flex w-[calc(100%+2rem)] shrink-0 items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
           {singleDate ? (
             <input
               type="date"
@@ -125,7 +127,7 @@ export function ReportModal({
                 onBaslangic(e.target.value);
                 onBitis(e.target.value);
               }}
-              className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm"
+              className="min-h-11 shrink-0 rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm sm:min-h-0"
             />
           ) : (
             <>
@@ -133,21 +135,21 @@ export function ReportModal({
                 type="date"
                 value={baslangic}
                 onChange={(e) => onBaslangic(e.target.value)}
-                className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm"
+                className="min-h-11 shrink-0 rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm sm:min-h-0"
               />
-              <span className="text-sm">—</span>
+              <span className="shrink-0 text-sm">—</span>
               <input
                 type="date"
                 value={bitis}
                 onChange={(e) => onBitis(e.target.value)}
-                className="rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm"
+                className="min-h-11 shrink-0 rounded-lg border border-slate-300 bg-white px-2 py-1 text-sm sm:min-h-0"
               />
             </>
           )}
-          <button onClick={onRefresh} className="rounded-lg bg-slate-800 px-3 py-1.5 text-sm text-white">
+          <button onClick={onRefresh} className="min-h-11 shrink-0 rounded-lg bg-slate-800 px-3 py-1.5 text-sm text-white sm:min-h-0">
             {t("rep_fetch")}
           </button>
-          <button onClick={onExcel} className="rounded-lg bg-emerald-700 px-3 py-1.5 text-sm text-white">
+          <button onClick={onExcel} className="min-h-11 shrink-0 rounded-lg bg-emerald-700 px-3 py-1.5 text-sm text-white sm:min-h-0">
             {t("rep_excel")}
           </button>
           <button
@@ -156,7 +158,7 @@ export function ReportModal({
               const c = gorselHazirla();
               if (c && rapor) raporJpgIndir(c, title, rapor);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 text-sm text-white disabled:opacity-50 sm:min-h-0"
           >
             <I name="backup" size={14} /> {t("rep_jpg")}
           </button>
@@ -165,7 +167,7 @@ export function ReportModal({
             onClick={() => {
               window.location.href = `/api/pdf?tip=${encodeURIComponent(pdfTip ?? "z")}&baslangic=${baslangic}&bitis=${bitis}&locale=${locale}&currency=${currency}`;
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-rose-700 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg bg-rose-700 px-3 py-1.5 text-sm text-white disabled:opacity-50 sm:min-h-0"
           >
             <I name="report" size={14} /> {t("rep_pdf")}
           </button>
@@ -174,7 +176,7 @@ export function ReportModal({
             onClick={() => {
               window.location.href = `/api/word?tip=${encodeURIComponent(pdfTip ?? "z")}&baslangic=${baslangic}&bitis=${bitis}&locale=${locale}&currency=${currency}`;
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-violet-700 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg bg-violet-700 px-3 py-1.5 text-sm text-white disabled:opacity-50 sm:min-h-0"
           >
             <I name="report" size={14} /> Word
           </button>
@@ -184,16 +186,17 @@ export function ReportModal({
               setGonderDurum(null);
               setGonderSec(true);
             }}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-sky-700 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+            className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg bg-sky-700 px-3 py-1.5 text-sm text-white disabled:opacity-50 sm:min-h-0"
           >
             <I name="send" size={14} /> {t("rep_send")}
           </button>
-          <button onClick={() => window.print()} className="rounded-lg bg-indigo-700 px-3 py-1.5 text-sm text-white">
+          <button onClick={() => window.print()} className="min-h-11 shrink-0 rounded-lg bg-indigo-700 px-3 py-1.5 text-sm text-white sm:min-h-0">
             {t("rep_printBtn")}
           </button>
-          <button onClick={onClose} className="rounded-lg px-3 py-1.5 text-sm text-slate-600">
+          <button onClick={onClose} className="min-h-11 shrink-0 rounded-lg px-3 py-1.5 text-sm text-slate-600 sm:min-h-0">
             {t("rep_close")}
           </button>
+          </div>
         </div>
 
         {gonderSec ? (
@@ -253,24 +256,24 @@ export function ReportModal({
           </div>
         ) : null}
 
-        <div className="print-sheet px-6 py-5">
-          <div className="flex items-start justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <img src="/images/logo.svg" alt="Logo" className="h-16 w-16 rounded-full object-cover" />
-              <div>
-                <p className="font-hand text-4xl leading-none">{ayarlar.isletmeAdi}</p>
-                <p className="mt-1 text-sm uppercase tracking-[0.2em] text-slate-500">{title}</p>
-                <p className="text-sm text-slate-600">
+        <div className="print-sheet px-4 py-5 sm:px-6">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-3">
+              <img src="/images/logo.svg" alt="Logo" className="h-12 w-12 shrink-0 rounded-full object-cover sm:h-16 sm:w-16" />
+              <div className="min-w-0">
+                <p className="font-hand truncate text-2xl leading-none sm:text-4xl">{ayarlar.isletmeAdi}</p>
+                <p className="mt-1 truncate text-xs uppercase tracking-[0.2em] text-slate-500 sm:text-sm">{title}</p>
+                <p className="truncate text-xs text-slate-600 sm:text-sm">
                   {rapor ? `${fd(rapor.baslangic)} — ${fd(rapor.bitis)}` : ""}
                 </p>
               </div>
             </div>
-            <div className="stamp px-3 py-1 text-xs font-bold">{damga ?? (singleDate ? "GÜN SONU" : "Z RAPORU")}</div>
+            <div className="stamp shrink-0 px-3 py-1 text-xs font-bold">{damga ?? (singleDate ? "GÜN SONU" : "Z RAPORU")}</div>
           </div>
 
           {rapor ? (
             <>
-              <div className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+              <div className="mt-6 grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 md:grid-cols-4">
                 <Stat label={t("rep_cashIncome")} value={fm(rapor.nakitGelir)} />
                 <Stat label={t("rep_cashExpense")} value={fm(rapor.nakitGider)} />
                 <Stat label={t("rep_cardIncome")} value={fm(rapor.kartGelir)} />
@@ -332,9 +335,9 @@ export function ReportModal({
               <h3 className="mt-8 font-hand text-2xl">{t("rep_categories")}</h3>
               <div className="mt-2 grid gap-2 md:grid-cols-2">
                 {rapor.kategoriler.map((k) => (
-                  <div key={k.kategori} className="flex items-center justify-between rounded-lg bg-white/70 px-3 py-2 text-sm">
-                    <span>{catLabel(k.kategori, locale)} · {k.adet}</span>
-                    <span className="tabular-nums">{fm(k.net)}</span>
+                  <div key={k.kategori} className="flex items-center justify-between gap-3 rounded-lg bg-white/70 px-3 py-2 text-sm">
+                    <span className="min-w-0 truncate">{catLabel(k.kategori, locale)} · {k.adet}</span>
+                    <span className="shrink-0 tabular-nums">{fm(k.net)}</span>
                   </div>
                 ))}
               </div>
@@ -447,9 +450,9 @@ function Stat({
   big?: boolean;
 }) {
   return (
-    <div className={`rounded-xl border border-slate-200 bg-white/80 px-3 py-3 ${big ? "col-span-1" : ""}`}>
-      <p className="text-[11px] uppercase tracking-wider text-slate-500">{label}</p>
-      <p className={`mt-1 font-semibold tabular-nums ${accent ? "text-teal-800" : "text-slate-900"} ${big ? "text-xl" : "text-base"}`}>
+    <div className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white/80 px-3 py-3">
+      <p className="truncate text-[11px] uppercase tracking-wider text-slate-500">{label}</p>
+      <p className={`mt-1 break-words font-semibold tabular-nums ${accent ? "text-teal-800" : "text-slate-900"} ${big ? "text-xl" : "text-base"}`}>
         {value}
       </p>
     </div>
@@ -565,12 +568,13 @@ function KiraBolBolumu({ varsayilanAy, onKiraBol }: { varsayilanAy: number; onKi
         <label className="text-xs text-slate-600">
           {t("kirabol_ay")}
           <input
-            type="number"
-            min={1}
+            type="text"
+            inputMode="numeric"
+            dir="ltr"
             max={36}
             value={ay}
-            onChange={(e) => setAy(Math.max(1, Math.min(36, Number(e.target.value) || 1)))}
-            className="mt-1 w-20 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-sm"
+            onChange={(e) => setAy(Math.max(1, Math.min(36, parseSayi(e.target.value) ?? 1)))}
+            className="mt-1 w-24 rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm"
           />
         </label>
         <button
@@ -718,22 +722,24 @@ export function SettingsModal({ open, ayarlar, onClose, onSave, onYedekIndir, on
   const { t, currency } = useT();
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/50 p-3 pb-[calc(1rem+env(safe-area-inset-bottom,0px))] sm:p-4">
       <form
-        className="scroll-thin my-auto max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-[#fafafa] p-6 shadow-2xl"
+        className="scroll-thin my-auto max-h-[92dvh] w-full max-w-lg overflow-y-auto rounded-2xl bg-[#fafafa] p-4 shadow-2xl sm:p-6"
         onSubmit={async (e) => {
           e.preventDefault();
           const form = e.currentTarget;
           const data = new FormData(form);
-          const kiraTutari = Number(data.get("kiraTutari") || 0);
-          const kiraPeriyodu = Number(data.get("kiraPeriyodu") || 6);
+          // FormData her zaman string döner; yine de File olasılığına karşı String() ile sabitliyoruz.
+          const al = (ad: string) => String(data.get(ad) ?? "");
+          const kiraTutari = sayiVeyaSifir(al("kiraTutari"));
+          const kiraPeriyodu = Math.max(1, Math.round(sayiVeyaSifir(al("kiraPeriyodu")) || 6));
           await onSave({
-            isletmeAdi: String(data.get("isletmeAdi") || ""),
+            isletmeAdi: al("isletmeAdi"),
             kiraTutari,
             kiraPeriyodu,
             aylikKiraKarsiligi: kiraPeriyodu ? kiraTutari / kiraPeriyodu : 0,
-            kiraSonrakiTarih: String(data.get("kiraSonrakiTarih") || "") || null,
-            acilisBakiyesi: Number(data.get("acilisBakiyesi") || 0),
+            kiraSonrakiTarih: al("kiraSonrakiTarih") || null,
+            acilisBakiyesi: sayiVeyaSifir(al("acilisBakiyesi")),
             whatsappIsletme: kodBirlestir(String(data.get("waUlkeKod") ?? ""), String(data.get("whatsappIsletme") || "")),
             waSablonAlindi: String(data.get("waSablonAlindi") || "").slice(0, 500),
             waSablonHazir: String(data.get("waSablonHazir") || "").slice(0, 500),
@@ -748,14 +754,14 @@ export function SettingsModal({ open, ayarlar, onClose, onSave, onYedekIndir, on
             {t("set_shop")}
             <input name="isletmeAdi" defaultValue={ayarlar.isletmeAdi} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2" />
           </label>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2">
             <label className="text-sm">
               {t("set_rent")} ({currency})
-              <input name="kiraTutari" type="number" step="0.01" defaultValue={ayarlar.kiraTutari} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2" />
+              <input name="kiraTutari" type="text" inputMode="decimal" dir="ltr" step="0.01" defaultValue={ayarlar.kiraTutari} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2" />
             </label>
             <label className="text-sm">
               {t("set_period")}
-              <input name="kiraPeriyodu" type="number" defaultValue={ayarlar.kiraPeriyodu} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2" />
+              <input name="kiraPeriyodu" type="text" inputMode="numeric" dir="ltr" defaultValue={ayarlar.kiraPeriyodu} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2" />
             </label>
           </div>
           <p className="text-xs text-slate-600">
@@ -767,7 +773,7 @@ export function SettingsModal({ open, ayarlar, onClose, onSave, onYedekIndir, on
           </label>
           <label className="text-sm">
             {t("set_opening")} ({currency})
-            <input name="acilisBakiyesi" type="number" step="0.01" defaultValue={ayarlar.acilisBakiyesi} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2" />
+            <input name="acilisBakiyesi" type="text" inputMode="decimal" dir="ltr" step="0.01" defaultValue={ayarlar.acilisBakiyesi} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2" />
           </label>
           <KiraBolBolumu varsayilanAy={ayarlar.kiraPeriyodu} onKiraBol={onKiraBol} />
           <label className="text-sm">
@@ -804,11 +810,11 @@ export function SettingsModal({ open, ayarlar, onClose, onSave, onYedekIndir, on
         </div>
         <AbonelikBolumu sub={sub} />
         <HafizaBolumu onYedekIndir={onYedekIndir} onYedekYukle={onYedekYukle} onSifirla={onSifirla} />
-        <div className="sticky bottom-0 mt-5 flex justify-end gap-2 bg-[#fafafa] py-3">
-          <button type="button" onClick={onClose} className="rounded-lg px-4 py-2 text-sm">
+        <div className="sticky bottom-0 mt-5 flex justify-end gap-2 border-t border-slate-200 bg-[#fafafa] py-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]">
+          <button type="button" onClick={onClose} className="min-h-11 rounded-lg px-4 py-2 text-sm sm:min-h-0">
             {t("set_giveUp")}
           </button>
-          <button type="submit" className="rounded-lg bg-slate-900 px-4 py-2 text-sm text-white">
+          <button type="submit" className="min-h-11 rounded-lg bg-slate-900 px-4 py-2 text-sm text-white sm:min-h-0">
             {t("set_save")}
           </button>
         </div>
@@ -878,8 +884,8 @@ export function TelefonModal({ open, onClose }: { open: boolean; onClose: () => 
 
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4">
-      <div className="scroll-thin my-auto max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-2xl bg-[#fafafa] p-6 text-center shadow-2xl">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/50 p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
+      <div className="scroll-thin my-auto max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-2xl bg-[#fafafa] p-5 text-center shadow-2xl sm:p-6">
         <p className="font-hand text-3xl">📱 {t("phone_title")}</p>
         <p className="mt-1 text-xs text-slate-600">{t("phone_sub")}</p>
         {bilgi ? (

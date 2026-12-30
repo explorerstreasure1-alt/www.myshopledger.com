@@ -17,7 +17,7 @@ export default function Landing() {
     { icon: IKONLAR[2], baslik: t("land_f3t"), aciklama: t("land_f3d") },
   ];
   return (
-    <div className="relative min-h-screen overflow-hidden bg-gradient-to-b from-slate-50 to-slate-100 text-slate-900">
+    <div className="relative min-h-dvh overflow-x-clip bg-gradient-to-b from-slate-50 to-slate-100 text-slate-900">
       <AnimatedLedgerBg />
       <div className="relative mx-auto max-w-5xl px-5 py-8">
         <GlobalBar compact />
@@ -29,12 +29,19 @@ export default function Landing() {
             {t("land_h1b")}
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-slate-600">{t("land_sub")}</p>
-          <div className="mt-6 flex justify-center gap-3">
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
             <a href="/app" className="rounded-full bg-slate-900 px-6 py-3 text-sm font-semibold text-white hover:bg-slate-700">
               {t("land_open")}
             </a>
-            <a href="#pricing" className="hidden rounded-full border border-slate-300 bg-white px-6 py-3 text-sm font-semibold hover:border-slate-900 md:inline-block">
+            <a href="#pricing" className="rounded-full border border-slate-300 bg-white px-6 py-3 text-sm font-semibold hover:border-slate-900">
               {t("land_pricing_btn")}
+            </a>
+            <a
+              href="/guven"
+              className="inline-flex items-center gap-1.5 rounded-full border border-teal-200 bg-teal-50 px-6 py-3 text-sm font-semibold text-teal-800 ring-1 ring-teal-200 hover:bg-teal-100"
+            >
+              <I name="shield" size={15} className="text-teal-700" />
+              {t("guv_cta_nav")}
             </a>
           </div>
         </header>
@@ -61,7 +68,7 @@ export default function Landing() {
           </div>
         </section>
 
-        <section id="pricing" className="mt-12 hidden md:block">
+        <section id="pricing" className="mt-12">
           <h2 className="text-center text-2xl font-bold">{t("land_price_t")}</h2>
           <p className="mt-1 text-center text-sm text-slate-500">{t("land_price_sub")}</p>
           <div className="mt-6">
@@ -70,7 +77,15 @@ export default function Landing() {
         </section>
 
         <footer className="mt-12 border-t border-slate-200 py-6 text-center text-xs text-slate-500">
-          Shop Ledger · <a className="underline" href="/app">{t("land_open")}</a>
+          <p>
+            <a href="/guven" className="inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 font-semibold text-teal-800 ring-1 ring-teal-200 hover:bg-teal-50">
+              <I name="shield" size={13} className="text-teal-700" />
+              {t("guv_cta_nav")}
+            </a>
+          </p>
+          <p className="mt-3">
+            Shop Ledger · <a className="underline" href="/app">{t("land_open")}</a>
+          </p>
         </footer>
       </div>
     </div>

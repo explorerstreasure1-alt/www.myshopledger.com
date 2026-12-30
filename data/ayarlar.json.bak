@@ -1,0 +1,10 @@
+{
+  "id": 1,
+  "isletmeAdi": "Mavi Defter Dükkanı",
+  "kiraTutari": 150000,
+  "kiraPeriyodu": 6,
+  "aylikKiraKarsiligi": 25000,
+  "paraBirimi": "TL",
+  "kiraSonrakiTarih": "2026-12-31",
+  "acilisBakiyesi": 0
+}

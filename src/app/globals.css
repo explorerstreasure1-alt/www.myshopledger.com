@@ -37,16 +37,73 @@ textarea {
   font: inherit;
 }
 
+/* === MOBİL TEMELİ =================================================
+   iOS'ta mavi dokunma lekesi kapatılır, uzun metin taşmaz,
+   çentikli ekranlarda (notch) alt bar boşluğu güvenli alanla telafi edilir. */
+
+button,
+a,
+label,
+select {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/* Uzun e-posta / adres / IBAN gibi diziler dar ekranda taşırmasın */
+.desk-app p,
+.desk-app span,
+.desk-app li {
+  overflow-wrap: anywhere;
+}
+
+/* iOS'ta yatay kaydırma "geri git" hareketini tetiklemesin */
+.scroll-thin {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+/* Sabit alt çubuklar: iPhone çentik + home indicator payı */
+.safe-b {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.safe-b-3 {
+  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Mobilde yumuşak kaydırma + satır hizalama (snap) yardımcıları */
+.snap-x-b {
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+.snap-b {
+  scroll-snap-align: start;
+}
+
+/* Dokunma hedefi en az 44px (WCAG 2.5.5) */
+.dokunma {
+  min-height: 44px;
+}
+
+/* Font yığınları: Latin için DM/Literata/Caveat, Kiril için Noto Sans,
+   Arap/Fars için Noto Naskh Arabic. Ana fontlarda Arap glifi olmadığı için
+   zincirin sonuna eklenir. */
 .font-hand {
-  font-family: var(--font-caveat), "Segoe Script", cursive;
+  font-family: var(--font-caveat), var(--font-noto-ar), var(--font-noto), "Segoe Script", cursive;
 }
 
 .font-book {
-  font-family: var(--font-literata), Georgia, serif;
+  font-family: var(--font-literata), var(--font-noto-ar), var(--font-noto), Georgia, serif;
 }
 
 .font-ui {
-  font-family: var(--font-dm), system-ui, sans-serif;
+  font-family: var(--font-dm), var(--font-noto-ar), var(--font-noto), system-ui, sans-serif;
 }
 
 .desk-app {
@@ -347,6 +404,14 @@ textarea {
   .notebook-row {
     row-gap: 6px;
   }
+  /* Defter başlığındaki tarih seçici + "Git" düğmesi alt alta sığsın */
+  .notebook input[type='date'] {
+    min-height: 40px;
+  }
+  /* Yatay kaydırılan araç çubuklarında parmak kaymasın */
+  .scroll-thin::-webkit-scrollbar {
+    height: 4px;
+  }
 }
 
 /* === 60x40 müşteri etiketi (ekranda önizleme + baskıda tam ölçü) === */
@@ -372,16 +437,16 @@ textarea {
 .etk-kose-tr { top: 3%; right: 2%; border-top-width: 1px; border-right-width: 1px; }
 .etk-kose-bl { bottom: 3%; left: 2%; border-bottom-width: 1px; border-left-width: 1px; }
 .etk-kose-br { bottom: 3%; right: 2%; border-bottom-width: 1px; border-right-width: 1px; }
-.etk-dukkan { left: 5.8%; top: 6%; width: 56%; font-family: Georgia, "Times New Roman", serif; font-weight: 700; font-size: 4.2cqw; letter-spacing: 0.2em; opacity: 0.95; }
-.etk-alt { left: 5.8%; top: 15.5%; width: 56%; font-family: system-ui, sans-serif; font-weight: 700; font-size: 2.7cqw; letter-spacing: 0.14em; opacity: 0.7; }
+.etk-dukkan { left: 5.8%; top: 6%; width: 56%; font-family: Georgia, var(--font-noto-ar), var(--font-noto), "Times New Roman", serif; font-weight: 700; font-size: 4.2cqw; letter-spacing: 0.2em; opacity: 0.95; }
+.etk-alt { left: 5.8%; top: 15.5%; width: 56%; font-family: system-ui, var(--font-noto-ar), var(--font-noto), sans-serif; font-weight: 700; font-size: 2.7cqw; letter-spacing: 0.14em; opacity: 0.7; }
 .etk-qr { position: absolute; left: 3.3%; top: 30%; width: 25%; aspect-ratio: 1; }
-.etk-ad { left: 32.5%; top: 24%; width: 63%; font-family: Georgia, "Times New Roman", serif; font-weight: 700; font-size: 6cqw; letter-spacing: 0.15em; }
+.etk-ad { left: 32.5%; top: 24%; width: 63%; font-family: Georgia, var(--font-noto-ar), var(--font-noto), "Times New Roman", serif; font-weight: 700; font-size: 6cqw; letter-spacing: 0.15em; }
 .etk-tel { left: 32.5%; top: 42%; width: 63%; font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 700; font-size: 6cqw; }
 .etk-sip { left: 32.5%; top: 58.5%; width: 31%; font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 700; font-size: 4.6cqw; }
 .etk-kod { left: 65%; top: 58.5%; width: 31%; font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 700; font-size: 4.6cqw; }
 .etk-sira { left: 32.5%; top: 71%; width: 63%; font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 700; font-size: 6.2cqw; }
 .etk-tarih { left: 40%; top: 84%; width: 53%; font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 700; font-size: 3.4cqw; text-align: right; }
-.etk-durum { left: 68%; top: 4.5%; width: 28%; font-family: system-ui, sans-serif; font-weight: 700; font-size: 3cqw; letter-spacing: 0.1em; text-align: right; }
+.etk-durum { left: 68%; top: 4.5%; width: 28%; font-family: system-ui, var(--font-noto-ar), var(--font-noto), sans-serif; font-weight: 700; font-size: 3cqw; letter-spacing: 0.1em; text-align: right; }
 
 @media (max-width: 540px) {
   .etiket-sayfa {

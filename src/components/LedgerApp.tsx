@@ -295,8 +295,8 @@ export function LedgerApp({ initial, trial, sub }: { initial: InitData; trial?: 
   }
 
   return (
-    <div className="desk-app min-h-screen">
-      <div className={`mx-auto flex min-h-screen max-w-[1600px] flex-col px-3 py-3 md:px-5 md:py-4 ${zOpen || gunOpen ? "no-print" : ""}`}>
+    <div className="desk-app min-h-dvh">
+      <div className={`mx-auto flex min-h-dvh max-w-[1600px] flex-col px-3 py-3 pb-24 md:px-5 md:py-4 md:pb-4 ${zOpen || gunOpen ? "no-print" : ""}`}>
         <div className="mb-2">
           <GlobalBar userEmail={trial?.email || sub?.email} />
         </div>
@@ -309,13 +309,14 @@ export function LedgerApp({ initial, trial, sub }: { initial: InitData; trial?: 
           </div>
 
           <div className="flex items-center gap-1 rounded-full bg-black/20 p-1 ring-1 ring-slate-900/10">
-            <button onClick={() => shiftMonth(-1)} className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10">
+            <button aria-label={t("period")} onClick={() => shiftMonth(-1)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-lg hover:bg-white/10 sm:h-10 sm:w-10">
               ‹
             </button>
             <select
               value={month}
               onChange={(e) => gitAy(year, Number(e.target.value))}
-              className="bg-transparent px-1 text-center text-sm capitalize outline-none [&>option]:text-slate-900"
+              aria-label={t("period")}
+              className="min-h-11 min-w-0 bg-transparent px-1 text-center text-sm capitalize outline-none sm:min-h-10 [&>option]:text-slate-900"
             >
               {monthNames.map((a, i) => (
                 <option key={a} value={i + 1}>
@@ -326,7 +327,8 @@ export function LedgerApp({ initial, trial, sub }: { initial: InitData; trial?: 
             <select
               value={year}
               onChange={(e) => gitAy(Number(e.target.value), month)}
-              className="bg-transparent px-1 text-center text-sm outline-none [&>option]:text-slate-900"
+              aria-label={t("period")}
+              className="min-h-11 min-w-0 bg-transparent px-1 text-center text-sm outline-none sm:min-h-10 [&>option]:text-slate-900"
             >
               {Array.from({ length: 16 }, (_, i) => new Date().getFullYear() - 10 + i).map((yy) => (
                 <option key={yy} value={yy}>
@@ -334,7 +336,7 @@ export function LedgerApp({ initial, trial, sub }: { initial: InitData; trial?: 
                 </option>
               ))}
             </select>
-            <button onClick={() => shiftMonth(1)} className="grid h-10 w-10 place-items-center rounded-full hover:bg-white/10">
+            <button aria-label={t("period")} onClick={() => shiftMonth(1)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-lg hover:bg-white/10 sm:h-10 sm:w-10">
               ›
             </button>
           </div>
@@ -356,33 +358,41 @@ export function LedgerApp({ initial, trial, sub }: { initial: InitData; trial?: 
             <HeaderStat label={t("monthly_rent")} value={fm(ayarlar.aylikKiraKarsiligi)} />
           </div>
 
-          <div className="scroll-thin flex gap-1 overflow-x-auto pb-1 sm:flex-wrap sm:overflow-visible sm:pb-0">
+          <div className="scroll-thin snap-x-b -mx-1 flex w-full gap-1.5 overflow-x-auto px-1 pb-1 sm:ml-auto sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0 lg:ml-0">
+            <div className="snap-b">
             <PwaInstallBtn />
-            <ToolBtn onClick={() => router.push("/app/musteriler")}><I name="scissors" /> {t("mus_addCustomer")}</ToolBtn>
-            <ToolBtn onClick={() => setTakvimOpen(true)}><I name="calendar" /> {t("calendar")}</ToolBtn>
-            <ToolBtn onClick={() => setGunOpen(true)}><I name="day" /> {t("day_end")}</ToolBtn>
-            <ToolBtn onClick={() => setAyOpen(true)}><I name="month" /> {t("month_end")}</ToolBtn>
-            <ToolBtn onClick={() => setZOpen(true)}><I name="report" /> {t("z_report")}</ToolBtn>
-            <ToolBtn onClick={() => downloadExcel("defter", monthRange(year, month).baslangic, monthRange(year, month).bitis)}>
-              <I name="excel" /> {t("excel")}
-            </ToolBtn>
-            <ToolBtn onClick={() => downloadWord("defter", monthRange(year, month).baslangic, monthRange(year, month).bitis)}>
-              <I name="report" /> Word
-            </ToolBtn>
-            <ToolBtn onClick={yedekAl}><I name="backup" /> {t("backup")}</ToolBtn>
-            <ToolBtn
-              onClick={() => {
-                const r = monthRange(year, month);
-                setZBas(r.baslangic);
-                setZBit(r.bitis);
-                setZOpen(true);
-              }}
-            >
-              <I name="print" /> {t("print")}
-            </ToolBtn>
-            <ToolBtn onClick={() => setSettingsOpen(true)}><span title={t("set_title")} className="inline-flex"><I name="settings" /></span></ToolBtn>
-            <ToolBtn onClick={() => setTelefonOpen(true)}><I name="phone" /> {t("phone")}</ToolBtn>
-            <ToolBtn onClick={() => setKilavuzOpen((v) => !v)}><I name="book" /> {t("guide_toggle")}</ToolBtn>
+            </div>
+            <div className="snap-b"><ToolBtn onClick={() => router.push("/app/musteriler")}><I name="scissors" /> {t("mus_addCustomer")}</ToolBtn></div>
+            <div className="snap-b"><ToolBtn onClick={() => setTakvimOpen(true)}><I name="calendar" /> {t("calendar")}</ToolBtn></div>
+            <div className="snap-b"><ToolBtn onClick={() => setGunOpen(true)}><I name="day" /> {t("day_end")}</ToolBtn></div>
+            <div className="snap-b"><ToolBtn onClick={() => setAyOpen(true)}><I name="month" /> {t("month_end")}</ToolBtn></div>
+            <div className="snap-b"><ToolBtn onClick={() => setZOpen(true)}><I name="report" /> {t("z_report")}</ToolBtn></div>
+            <div className="snap-b">
+              <ToolBtn onClick={() => downloadExcel("defter", monthRange(year, month).baslangic, monthRange(year, month).bitis)}>
+                <I name="excel" /> {t("excel")}
+              </ToolBtn>
+            </div>
+            <div className="snap-b">
+              <ToolBtn onClick={() => downloadWord("defter", monthRange(year, month).baslangic, monthRange(year, month).bitis)}>
+                <I name="report" /> Word
+              </ToolBtn>
+            </div>
+            <div className="snap-b"><ToolBtn onClick={yedekAl}><I name="backup" /> {t("backup")}</ToolBtn></div>
+            <div className="snap-b">
+              <ToolBtn
+                onClick={() => {
+                  const r = monthRange(year, month);
+                  setZBas(r.baslangic);
+                  setZBit(r.bitis);
+                  setZOpen(true);
+                }}
+              >
+                <I name="print" /> {t("print")}
+              </ToolBtn>
+            </div>
+            <div className="snap-b"><ToolBtn onClick={() => setSettingsOpen(true)}><span title={t("set_title")} className="inline-flex"><I name="settings" /></span></ToolBtn></div>
+            <div className="snap-b"><ToolBtn onClick={() => setTelefonOpen(true)}><I name="phone" /> {t("phone")}</ToolBtn></div>
+            <div className="snap-b"><ToolBtn onClick={() => setKilavuzOpen((v) => !v)}><I name="book" /> {t("guide_toggle")}</ToolBtn></div>
           </div>
           <input
             ref={fileInput}
@@ -427,10 +437,10 @@ export function LedgerApp({ initial, trial, sub }: { initial: InitData; trial?: 
             <I name="shield" size={14} />
             <span><span className="text-amber-200/70">{t("monthly_cover")}:</span> {fm(ayarlar.aylikKiraKarsiligi)}</span>
           </p>
-          <div className="flex items-center gap-2 text-sm">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
             <I name="clock" size={14} />
             <span className="text-amber-200/70">{t("next_rent")}:</span> {ayarlar.kiraSonrakiTarih ? formatDate(ayarlar.kiraSonrakiTarih, intl) : t("noDate")}
-            <button onClick={() => fileInput.current?.click()} className="ml-auto inline-flex items-center gap-1 rounded-full bg-white/10 px-2 py-0.5 text-[11px] hover:bg-white/20">
+            <button onClick={() => fileInput.current?.click()} className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-full bg-white/10 px-3 py-2 text-xs font-semibold hover:bg-white/20 sm:min-h-0 sm:py-0.5 sm:text-[11px]">
               <I name="backup" size={12} /> {t("upload_backup")}
             </button>
           </div>
@@ -526,7 +536,7 @@ export function LedgerApp({ initial, trial, sub }: { initial: InitData; trial?: 
       />
 
       {toast ? (
-        <div className="no-print fixed bottom-4 left-1/2 z-50 -translate-x-1/2 rounded-full bg-slate-900 px-4 py-2 text-sm text-white shadow-lg">
+        <div className="no-print fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] left-1/2 z-50 max-w-[92vw] -translate-x-1/2 rounded-2xl bg-slate-900 px-4 py-3 text-center text-sm text-white shadow-lg">
           {toast}
         </div>
       ) : null}
@@ -547,7 +557,7 @@ function ToolBtn({ children, onClick }: { children: ReactNode; onClick: () => vo
   return (
     <button
       onClick={onClick}
-      className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-white px-3 py-2 text-xs font-medium text-slate-800 shadow-sm ring-1 ring-slate-900/10 hover:bg-slate-50 sm:py-1.5"
+      className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-medium text-slate-800 shadow-sm ring-1 ring-slate-900/10 hover:bg-slate-50 active:scale-[0.97] sm:min-h-0 sm:px-3 sm:py-1.5"
     >
       {children}
     </button>

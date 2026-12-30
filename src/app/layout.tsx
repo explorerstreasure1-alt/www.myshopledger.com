@@ -1,21 +1,38 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Caveat, DM_Sans, Literata } from "next/font/google";
+import { Caveat, DM_Sans, Literata, Noto_Naskh_Arabic, Noto_Sans } from "next/font/google";
 import "./globals.css";
 
 const caveat = Caveat({
-  subsets: ["latin", "latin-ext"],
+  subsets: ["latin", "latin-ext", "cyrillic", "cyrillic-ext"],
   variable: "--font-caveat",
 });
 
 const literata = Literata({
-  subsets: ["latin", "latin-ext"],
+  subsets: ["latin", "latin-ext", "cyrillic", "cyrillic-ext"],
   variable: "--font-literata",
 });
 
 const dmSans = DM_Sans({
   subsets: ["latin", "latin-ext"],
   variable: "--font-dm",
+});
+
+/**
+ * Yabancı alfabe yedeği.
+ * DM Sans / Literata / Caveat yalnızca Latin + Kiril içerir; Arap harfleri hiç yok.
+ * Noto Sans (Kiril) + Noto Naskh Arabic (Arap) font yığınlarının sonuna eklenir —
+ * böylece Rus/Arap/Fars metinleri tarayıcının rastgele sistem fontuna düşmek
+ * yerine okunaklı bir yazı tipiyle çizilir.
+ */
+const notoSans = Noto_Sans({
+  subsets: ["latin", "latin-ext", "cyrillic", "cyrillic-ext"],
+  variable: "--font-noto",
+});
+
+const notoArabic = Noto_Naskh_Arabic({
+  subsets: ["arabic"],
+  variable: "--font-noto-ar",
 });
 
 export const metadata: Metadata = {
@@ -49,7 +66,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" data-theme="notebook" translate="no" className={`${caveat.variable} ${literata.variable} ${dmSans.variable}`}>
+    <html lang="en" data-theme="notebook" translate="no" className={`${caveat.variable} ${literata.variable} ${dmSans.variable} ${notoSans.variable} ${notoArabic.variable}`}>
       <body className="font-ui antialiased notranslate">{children}</body>
     </html>
   );

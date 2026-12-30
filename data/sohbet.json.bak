@@ -1,0 +1,50 @@
+[
+  {
+    "id": "69b2da32-5362-428e-838b-beeef85b2967",
+    "rol": "assistant",
+    "icerik": "Defter sıfırlandı, tertemiz başlıyoruz. 🧹\n\nKayıtlar silindi, açılış bakiyesi ve kira sıfırlandı.\n\nÖrnekler:\n• \"Bugün 5.000 TL nakit satış yaptım\"\n• \"12.03.2024 tarihinde 2.000 TL kart satış\" (geçmişe de yazabilirsiniz)\n• \"Ay sonu al\" / \"Gün sonu al\"",
+    "olusturmaZamani": "2026-10-05T09:32:19.652Z"
+  },
+  {
+    "id": "081c25d7-5c8d-4cbb-91e3-03e3cce80226",
+    "rol": "user",
+    "icerik": "What is this month profit-loss?",
+    "olusturmaZamani": "2026-10-08T21:05:39.063Z"
+  },
+  {
+    "id": "1909da30-ace9-4cda-a12e-6b94a3d2cb90",
+    "rol": "assistant",
+    "icerik": "Şu anda bu ayın gelir-gider durumu şöyle:\n\nGelir: 0₺\nGider: 0₺\nNet Kar/Zarar: 0₺\n\nEklemek istediğiniz bir kalem var mı?",
+    "olusturmaZamani": "2026-10-08T21:06:21.457Z"
+  },
+  {
+    "id": "b4075bbc-49bd-4981-8791-73cd253601a7",
+    "rol": "user",
+    "icerik": "hello, who are you?",
+    "olusturmaZamani": "2026-10-08T21:06:32.680Z"
+  },
+  {
+    "id": "9d66eba4-7566-43b2-b181-15f392a5c639",
+    "rol": "assistant",
+    "icerik": "Hi! I’m your digital accountant, ready to keep the books tidy for Mavi Defter Dükkanı. How can I help you today?",
+    "olusturmaZamani": "2026-10-08T21:06:33.324Z"
+  },
+  {
+    "id": "a7efde49-c7d0-494e-8d2d-ab1f11f9275f",
+    "rol": "user",
+    "icerik": "What is this month profit-loss?",
+    "olusturmaZamani": "2026-10-08T21:07:25.388Z"
+  },
+  {
+    "id": "257cfef6-76c5-4a3b-b62e-87b86f8b35df",
+    "rol": "assistant",
+    "icerik": "Şu anda bu ayın gelir-gider durumu şöyle:\n\nGelir: 0₺\nGider: 0₺\nNet Kar/Zarar: 0₺\n\nEklemek istediğiniz bir kalem var mı?",
+    "olusturmaZamani": "2026-10-08T21:08:06.289Z"
+  },
+  {
+    "id": "81036d2f-a89b-4701-b6b1-c9c2ef03de10",
+    "rol": "user",
+    "icerik": "yazdir",
+    "olusturmaZamani": "2026-10-08T21:08:38.381Z"
+  }
+]

@@ -10,7 +10,9 @@ export const dynamic = "force-dynamic";
 
 async function verifySignature(raw: string, sig: string | null): Promise<boolean> {
   const secret = (process.env.LEMONSQUEEZY_WEBHOOK_SECRET || "").trim();
-  if (!secret) return true; // secret yoksa kabul et (logla) — kurulum aşaması
+  // FIX #39 (BUG-039): Reject all webhooks when no secret is configured — previously accepted everything (!secret → return true).
+  // A webhook without a signing secret is insecure; operator must set LEMONSQUEEZY_WEBHOOK_SECRET.
+  if (!secret) return false;
   if (!sig) return false;
   const key = await crypto.subtle.importKey(
     "raw",
@@ -43,13 +45,16 @@ export async function POST(req: Request) {
   const raw = await req.text().catch(() => "");
   const sig = req.headers.get("x-signature");
   if (!(await verifySignature(raw, sig))) {
-    console.error("[billing webhook] bad signature");
+    console.error("[billing webhook] bad signature or missing secret");
     return Response.json({ ok: false }, { status: 401 });
   }
   let ev: LemonEvent = {};
   try {
     ev = JSON.parse(raw || "{}") as LemonEvent;
-  } catch { /* ignore */ }
+  } catch {
+    // FIX #33: Invalid JSON body — return 400 instead of silently processing as empty event.
+    return Response.json({ ok: false, error: "invalid json" }, { status: 400 });
+  }
   const name = ev?.meta?.event_name || "unknown";
   console.log("[billing webhook]", name);
 

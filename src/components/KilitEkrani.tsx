@@ -33,8 +33,8 @@ export function KilitEkrani({ trialLeft, email, businessName }: { trialLeft: num
   }
 
   return (
-    <div className="grid min-h-screen place-items-center bg-[#f4f4f2] p-6">
-      <div className="w-full max-w-md rounded-3xl bg-white p-8 text-center shadow-2xl">
+    <div className="grid min-h-dvh place-items-center bg-[#f4f4f2] p-4 sm:p-6">
+      <div className="w-full max-w-md rounded-3xl bg-white p-5 text-center shadow-2xl sm:p-8">
         <p className="text-xs font-bold uppercase tracking-[0.2em] text-teal-700">Shop Ledger · Pro</p>
         <h1 className="mt-2 text-3xl font-extrabold">{t("kilit_title")}</h1>
         <p className="mt-2 text-sm text-slate-600">
@@ -53,7 +53,7 @@ export function KilitEkrani({ trialLeft, email, businessName }: { trialLeft: num
         >
           {busy ? "…" : t("kilit_btn")}
         </button>
-        <a href="/cikis" className="mt-3 inline-flex items-center gap-1 text-xs text-slate-500 underline">
+        <a href="/cikis" className="mx-auto mt-3 inline-flex min-h-11 items-center gap-1 text-xs text-slate-500 underline sm:min-h-0">
           <I name="close" size={12} /> {t("kilit_alt")}
         </a>
       </div>

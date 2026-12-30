@@ -61,7 +61,7 @@ export function PwaInstallBtn() {
   if (kurulu) return null;
 
   const dugme =
-    "inline-flex shrink-0 items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-md hover:bg-emerald-500 sm:py-1.5";
+    "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-md hover:bg-emerald-500 sm:min-h-0 sm:py-1.5";
 
   // Davet varsa tek dokunuşla kur; yoksa kurulum panelini aç (adımlar orada).
   async function tikla() {
@@ -147,7 +147,7 @@ export function KurulumModal() {
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/50 p-4">
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto overscroll-contain bg-black/50 p-4 pb-[calc(1rem+env(safe-area-inset-bottom,0px))]">
       <div className="scroll-thin my-auto max-h-[92dvh] w-full max-w-sm overflow-y-auto rounded-2xl bg-[#fafafa] p-6 text-center shadow-2xl">
         <img src="/images/logo-192.png" alt="Shop Ledger" className="mx-auto h-16 w-16 rounded-2xl shadow" />
         <p className="font-hand mt-2 text-3xl text-slate-900">{t("pwa_baslik")}</p>

@@ -222,7 +222,7 @@ export function EtiketStudyosu() {
     }
   }
 
-  const girisKls = "w-full min-w-0 rounded-lg bg-white/10 px-2 py-1.5 text-sm text-slate-900 outline-none";
+  const girisKls = "w-full min-w-0 min-h-11 rounded-lg bg-white/10 px-2 py-1.5 text-sm text-slate-900 outline-none sm:min-h-0";
 
   function kutu(id: string, etiket: string, icerik: ReactNode) {
     return (
@@ -382,13 +382,13 @@ export function EtiketStudyosu() {
           </button>
           <span className="ml-auto inline-flex items-center gap-1 rounded-lg bg-white/10 px-2 py-1 text-xs tabular-nums ring-1 ring-slate-900/10">
             <span className="min-w-9 text-center">%{yak}</span>
-            <button type="button" onClick={() => setYak((v) => Math.max(50, v - 10))} className="grid h-8 w-8 place-items-center rounded-md hover:bg-white/20" title="−">
+            <button type="button" onClick={() => setYak((v) => Math.max(50, v - 10))} className="grid h-11 w-11 place-items-center rounded-md hover:bg-white/20 sm:h-8 sm:w-8" title="−">
               <I name="zoomOut" size={13} />
             </button>
-            <button type="button" onClick={() => setYak((v) => Math.min(200, v + 10))} className="grid h-8 w-8 place-items-center rounded-md hover:bg-white/20" title="+">
+            <button type="button" onClick={() => setYak((v) => Math.min(200, v + 10))} className="grid h-11 w-11 place-items-center rounded-md hover:bg-white/20 sm:h-8 sm:w-8" title="+">
               <I name="zoomIn" size={13} />
             </button>
-            <button type="button" onClick={() => setYak(100)} className="grid h-8 w-8 place-items-center rounded-md hover:bg-white/20" title="100%">
+            <button type="button" onClick={() => setYak(100)} className="grid h-11 w-11 place-items-center rounded-md hover:bg-white/20 sm:h-8 sm:w-8" title="100%">
               <I name="rotate" size={12} />
             </button>
           </span>
@@ -439,10 +439,10 @@ export function EtiketStudyosu() {
             </div>
             <p className="mb-1 mt-3 text-[11px] font-bold uppercase tracking-wider text-amber-100/60">{t("et_ozel")}</p>
             <div className="flex items-center gap-1.5">
-              <input value={ozelW} onChange={(e) => setOzelW(e.target.value)} inputMode="decimal" className="w-full min-w-0 rounded-lg bg-white/10 px-2 py-1.5 text-sm outline-none" />
+              <input value={ozelW} onChange={(e) => setOzelW(e.target.value)} inputMode="decimal" className="w-full min-w-0 min-h-11 rounded-lg bg-white/10 px-2 py-1.5 text-sm outline-none sm:min-h-0" />
               <span className="text-amber-100/60">×</span>
-              <input value={ozelH} onChange={(e) => setOzelH(e.target.value)} inputMode="decimal" className="w-full min-w-0 rounded-lg bg-white/10 px-2 py-1.5 text-sm outline-none" />
-              <button type="button" onClick={ozelUygula} className="shrink-0 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-bold text-white">
+              <input value={ozelH} onChange={(e) => setOzelH(e.target.value)} inputMode="decimal" className="w-full min-w-0 min-h-11 rounded-lg bg-white/10 px-2 py-1.5 text-sm outline-none sm:min-h-0" />
+              <button type="button" onClick={ozelUygula} className="shrink-0 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-bold text-white min-h-11 sm:min-h-0">
                 {t("et_uygula")}
               </button>
             </div>
@@ -498,7 +498,7 @@ export function EtiketStudyosu() {
             ) : null}
           </aside>
 
-          <main className="scroll-thin min-w-0 overflow-auto rounded-2xl bg-[#e9e9ed] p-4 ring-1 ring-slate-300">
+          <main className="scroll-thin order-first min-w-0 overflow-auto rounded-2xl bg-[#e9e9ed] p-4 ring-1 ring-slate-300 lg:order-none">
             {!bilgi ? (
               <div className="py-16 text-center">
                 <I name="print" size={40} className="mx-auto mb-2 block opacity-50" />
@@ -508,12 +508,12 @@ export function EtiketStudyosu() {
               </div>
             ) : onizleme ? (
               <div className="flex min-h-[320px] items-center justify-center overflow-auto">
-                <div>
+                <div className="max-w-full">
                   <div
-                    className="relative inline-block max-w-full rounded-lg bg-transparent p-3"
-                    style={{ transform: `scale(${yak / 100})`, transformOrigin: "top center" }}
+                    className="relative inline-block max-w-full origin-top-left rounded-lg bg-transparent p-3 sm:origin-top-center"
+                    style={{ transform: `scale(${yak / 100})` }}
                   >
-                  <img src={onizleme} alt={t("et_studio")} className="h-auto max-w-full rounded shadow-2xl ring-2 ring-slate-800/60" style={{ maxHeight: "62vh" }} />
+                  <img src={onizleme} alt={t("et_studio")} className="h-auto max-w-full rounded shadow-2xl ring-2 ring-slate-800/60" style={{ maxHeight: "62dvh" }} />
                   {zonlar(t).map((z) => {
                     if (duzenId === z.id) {
                       const genis = z.w < 35;
@@ -570,11 +570,11 @@ export function EtiketStudyosu() {
                   })}
                   </div>
                   <div className="mt-2 flex items-center justify-center gap-1 text-xs text-slate-600">
-                    <button type="button" onClick={() => setYak((v) => Math.max(50, v - 10))} className="grid h-9 w-9 place-items-center rounded-lg bg-white ring-1 ring-slate-900/10 hover:bg-slate-50">
+                    <button type="button" onClick={() => setYak((v) => Math.max(50, v - 10))} className="grid h-11 w-11 place-items-center rounded-lg bg-white ring-1 ring-slate-900/10 hover:bg-slate-50 sm:h-9 sm:w-9">
                       <I name="zoomOut" size={13} />
                     </button>
                     <span className="min-w-11 text-center tabular-nums">%{yak}</span>
-                    <button type="button" onClick={() => setYak((v) => Math.min(200, v + 10))} className="grid h-9 w-9 place-items-center rounded-lg bg-white ring-1 ring-slate-900/10 hover:bg-slate-50">
+                    <button type="button" onClick={() => setYak((v) => Math.min(200, v + 10))} className="grid h-11 w-11 place-items-center rounded-lg bg-white ring-1 ring-slate-900/10 hover:bg-slate-50 sm:h-9 sm:w-9">
                       <I name="zoomIn" size={13} />
                     </button>
                   </div>

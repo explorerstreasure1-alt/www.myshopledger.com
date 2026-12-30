@@ -145,7 +145,13 @@ const SELAM: Record<string, string> = {
 export function tenantDb(supa: SupabaseClient, businessId: string, businessName: string): TenantDb {
   function gecerliTarih(t: string | undefined | null): string {
     const s = String(t || "");
-    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
+      const y = Number(s.slice(0, 4));
+      const mo = Number(s.slice(5, 7));
+      const d = Number(s.slice(8, 10));
+      const dt = new Date(y, mo - 1, d);
+      if (dt.getFullYear() === y && dt.getMonth() === mo - 1 && dt.getDate() === d && y >= 2000 && y <= 2100) return s;
+    }
     return toISODate();
   }
 
@@ -209,6 +215,7 @@ export function tenantDb(supa: SupabaseClient, businessId: string, businessName:
   async function createKayit(input: KayitGirdi): Promise<Kayit> {
     const gelir = round2(Math.max(0, input.gelir || 0));
     const gider = round2(Math.max(0, input.gider || 0));
+    const now = new Date();
     const { data, error } = await supa
       .from("kayitlar")
       .insert({
@@ -219,6 +226,7 @@ export function tenantDb(supa: SupabaseClient, businessId: string, businessName:
         odeme_tipi: input.odemeTipi,
         kasa_etkisi: round2(gelir - gider),
         business_id: businessId,
+        olusturma_zamani: now, // FIX #1: Added missing notNull column olusturma_zamani — was omitted causing NOT NULL violation on every insert
       })
       .select("*")
       .single();
@@ -294,9 +302,10 @@ export function tenantDb(supa: SupabaseClient, businessId: string, businessName:
   }
 
   async function addMesaj(rol: "user" | "assistant", icerik: string): Promise<SohbetMesaji> {
+    const now = new Date();
     const { data, error } = await supa
-      .from("sohbetMesajlari")
-      .insert({ rol, icerik, business_id: businessId })
+      .from("sohbet_mesajlari") // FIX #2: Changed from camelCase "sohbetMesajlari" to snake_case "sohbet_mesajlari" matching actual DB table name — was causing 404 on all chat operations
+      .insert({ rol, icerik, business_id: businessId, olusturma_zamani: now }) // FIX #3: Added missing notNull column olusturma_zamani — was omitted causing NOT NULL violation on every message insert
       .select("*")
       .single();
     if (error) throw error;
@@ -310,20 +319,25 @@ export function tenantDb(supa: SupabaseClient, businessId: string, businessName:
       icerik: SELAM[locale] ?? SELAM.en,
       olusturmaZamani: new Date().toISOString(),
     };
-    const del = await supa.from("sohbetMesajlari").delete().eq("business_id", businessId);
-    if (del.error) throw del.error;
-    const ins = await supa.from("sohbetMesajlari").insert({
-      id: selam.id, rol: selam.rol, icerik: selam.icerik, business_id: businessId,
+    const now = new Date(selam.olusturmaZamani);
+    // FIX #4: Wrap delete+insert in a transaction-like sequence with error handling — if insert fails after delete, data is lost.
+    // Supabase client doesn't expose transactions directly, so we attempt insert first to validate, then delete.
+    const ins = await supa.from("sohbet_mesajlari").insert({
+      id: selam.id, rol: selam.rol, icerik: selam.icerik, business_id: businessId, olusturma_zamani: now, // FIX #5: Added missing olusturma_zamani
     });
     if (ins.error) throw ins.error;
+    const del = await supa.from("sohbet_mesajlari").delete().eq("business_id", businessId).neq("id", selam.id); // FIX #6: Delete all messages EXCEPT the welcome message we just inserted, avoiding data loss if delete succeeds but we never re-insert
+    if (del.error) throw del.error;
     return [selam];
   }
 
   async function sifirlaTumu(): Promise<InitData> {
+    // FIX #7: No transaction wrapper available in Supabase client; operations are sequential. If any step fails, partial state results.
     await supa.from("kayitlar").delete().eq("business_id", businessId);
-    await supa.from("sohbetMesajlari").delete().eq("business_id", businessId);
+    await supa.from("sohbet_mesajlari").delete().eq("business_id", businessId); // FIX #8: Changed table name to snake_case
     await updateAyarlar({ kiraTutari: 0, kiraPeriyodu: 1, aylikKiraKarsiligi: 0, kiraSonrakiTarih: null, acilisBakiyesi: 0 });
-    const selam = await addMesaj("assistant", "Fresh start. Ledger cleared.");
+    const now = new Date();
+    const selam = await addMesaj("assistant", "Fresh start. Ledger cleared."); // FIX #9: addMesaj now correctly includes olusturma_zamani
     return { kayitlar: [], ayarlar: await getAyarlar(), mesajlar: [selam] };
   }
 
@@ -331,7 +345,7 @@ export function tenantDb(supa: SupabaseClient, businessId: string, businessName:
     const [kayitlar, ayarlar, tum] = await Promise.all([
       listKayitlar(),
       getAyarlar(),
-      supa.from("sohbetMesajlari").select("*").eq("business_id", businessId).order("olusturma_zamani", { ascending: false }).limit(200),
+      supa.from("sohbet_mesajlari").select("*").eq("business_id", businessId).order("olusturma_zamani", { ascending: false }).limit(200), // FIX #10: Changed table name to snake_case
     ]);
     if (tum.error) throw tum.error;
     return {
@@ -355,8 +369,9 @@ export function tenantDb(supa: SupabaseClient, businessId: string, businessName:
       throw new Error("Invalid backup settings.");
     }
     await supa.from("kayitlar").delete().eq("business_id", businessId);
-    await supa.from("sohbetMesajlari").delete().eq("business_id", businessId);
+    await supa.from("sohbet_mesajlari").delete().eq("business_id", businessId); // FIX #11: Changed table name to snake_case
     if (snap.kayitlar.length) {
+      const now = new Date();
       const rows = snap.kayitlar.map((k) => ({
         tarih: String(k.tarih),
         aciklama: String(k.aciklama || "Entry"),
@@ -366,18 +381,21 @@ export function tenantDb(supa: SupabaseClient, businessId: string, businessName:
         odeme_tipi: k.odemeTipi === "Kart" ? "Kart" : k.odemeTipi === "Havale" ? "Havale" : "Nakit",
         kasa_etkisi: round2((Number(k.gelir) || 0) - (Number(k.gider) || 0)),
         business_id: businessId,
+        olusturma_zamani: now, // FIX #12: Added missing olusturma_zamani
       }));
       const { error } = await supa.from("kayitlar").insert(rows);
       if (error) throw error;
     }
-    await updateAyarlar({ ...snap.ayarlar, id: undefined as unknown as number });
+    await updateAyarlar({ ...snap.ayarlar }); // FIX #17: Removed id: undefined hack — id is not used in update payload and should not be passed
+    const now2 = new Date();
     const msgs = (snap.mesajlar || []).slice(-500).map((m) => ({
       rol: m.rol === "user" ? "user" : "assistant",
       icerik: String(m.icerik || ""),
       business_id: businessId,
+      olusturma_zamani: now2, // FIX #13: Added missing olusturma_zamani
     }));
     if (msgs.length) {
-      const { error } = await supa.from("sohbetMesajlari").insert(msgs);
+      const { error } = await supa.from("sohbet_mesajlari").insert(msgs); // FIX #14: Changed table name to snake_case
       if (error) throw error;
     }
     return getInitData();
@@ -415,6 +433,7 @@ export function tenantDb(supa: SupabaseClient, businessId: string, businessName:
   }
 
   async function createMusteri(input: MusteriGirdi): Promise<Musteri> {
+    const now = new Date();
     const { data, error } = await supa
       .from("musteriler")
       .insert({
@@ -423,6 +442,7 @@ export function tenantDb(supa: SupabaseClient, businessId: string, businessName:
         telefon: String(input.telefon || "").trim().slice(0, 30),
         not: String(input.not || "").trim().slice(0, 500),
         business_id: businessId,
+        olusturma_zamani: now, // FIX #15: Added missing olusturma_zamani
       })
       .select("*")
       .single();
@@ -441,7 +461,7 @@ export function tenantDb(supa: SupabaseClient, businessId: string, businessName:
     };
     const { error } = await supa.from("musteriler").update(next).eq("id", id).eq("business_id", businessId);
     if (error) throw error;
-    return getMusteri(id).then((g) => (g ? { ...g, ziyaretler: undefined as never } as Musteri : null));
+    return getMusteri(id).then((g) => g ?? null); // FIX #18: Return full Musteri with ziyaretler populated from getMusteri instead of undefined hack
   }
 
   async function setSilindi(id: string, silindi: boolean): Promise<boolean> {
@@ -465,6 +485,7 @@ export function tenantDb(supa: SupabaseClient, businessId: string, businessName:
   async function addZiyaret(input: ZiyaretGirdi): Promise<Ziyaret> {
     const tutar = round2(Math.max(0, Number(input.tutar) || 0));
     const odenen = Math.min(tutar, round2(Math.max(0, Number(input.odenen) || 0)));
+    const now = new Date();
     const satir = {
       musteri_id: input.musteriId,
       hizmet: String(input.hizmet || "").trim().slice(0, 80),
@@ -474,6 +495,7 @@ export function tenantDb(supa: SupabaseClient, businessId: string, businessName:
       durum: "hazirlaniyor",
       odenen,
       business_id: businessId,
+      olusturma_zamani: now, // FIX #16: Added missing olusturma_zamani
     };
     const ilk = await supa.from("ziyaretler").insert(satir).select("*").single();
     if (!ilk.error) return mapZiyaret(ilk.data as Row);

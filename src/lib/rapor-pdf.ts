@@ -32,10 +32,41 @@ let fontCache: { normal: string; bold: string } | null = null;
 
 async function fontlariYukle(): Promise<{ normal: string; bold: string }> {
   if (fontCache) return fontCache;
-  const kok = process.env.SystemRoot || "C:\\Windows";
-  const normal = await fs.readFile(path.join(kok, "Fonts", "arial.ttf"));
-  const bold = await fs.readFile(path.join(kok, "Fonts", "arialbd.ttf"));
-  fontCache = { normal: normal.toString("base64"), bold: bold.toString("base64") };
+  // FIX #42: Cross-platform font loading — was hardcoded to C:\Windows\Fonts which fails on Linux/Vercel.
+  // Try common font locations in order: Windows, Linux (dejavu/liberation), macOS.
+  const candidates: Array<{ normal: string; bold: string }> = [];
+  const winRoot = process.env.SystemRoot || "C:\\Windows";
+  candidates.push({
+    normal: path.join(winRoot, "Fonts", "arial.ttf"),
+    bold: path.join(winRoot, "Fonts", "arialbd.ttf"),
+  });
+  candidates.push({
+    normal: "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+    bold: "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+  });
+  candidates.push({
+    normal: "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+    bold: "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+  });
+  candidates.push({
+    normal: "/System/Library/Fonts/Supplemental/Arial.ttf",
+    bold: "/System/Library/Fonts/Supplemental/Arial Bold.ttf",
+  });
+  let normalBuf: Buffer | null = null;
+  let boldBuf: Buffer | null = null;
+  for (const c of candidates) {
+    try {
+      normalBuf = await fs.readFile(c.normal);
+      boldBuf = await fs.readFile(c.bold);
+      break;
+    } catch {
+      /* try next candidate */
+    }
+  }
+  if (!normalBuf || !boldBuf) {
+    throw new Error("No font files found for PDF generation");
+  }
+  fontCache = { normal: normalBuf.toString("base64"), bold: boldBuf.toString("base64") };
   return fontCache;
 }
 
