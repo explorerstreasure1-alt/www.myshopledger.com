@@ -51,6 +51,12 @@ import {
   RectangleHorizontal,
   ZoomIn,
   ZoomOut,
+  Wrench,
+  Ruler,
+  Footprints,
+  Shirt,
+  Package,
+  ClipboardList,
   type LucideIcon,
 } from "lucide-react";
 
@@ -109,6 +115,12 @@ const MAP = {
   zoomIn: ZoomIn,
   zoomOut: ZoomOut,
   rotate: RotateCcw,
+  wrench: Wrench,
+  ruler: Ruler,
+  footprints: Footprints,
+  shirt: Shirt,
+  paket: Package,
+  clipboard: ClipboardList,
 } as const satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof MAP;

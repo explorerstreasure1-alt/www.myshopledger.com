@@ -9,6 +9,7 @@
     "icon": "powershell -ExecutionPolicy Bypass -File ./scripts/icon-pro.ps1",
     "lint": "eslint .",
     "test:sayi": "node scripts/test-sayi.mjs",
+    "test:sektor": "node scripts/test-sektor.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

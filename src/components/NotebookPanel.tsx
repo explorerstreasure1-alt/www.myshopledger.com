@@ -158,7 +158,9 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
           </p>
         ) : null}
 
-        <div className="hidden gap-1 px-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500 xl:grid xl:grid-cols-[148px_1fr_118px_100px_100px_110px_110px_52px]">
+        {/* NET/parasal sütunlar geniş tutulur: büyük tutarlar ikonların altına binmez,
+            taşarsa ellipsis ile kesilir (asla komşu hücreye yayılmaz). */}
+        <div className="hidden gap-1 px-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500 xl:grid xl:grid-cols-[148px_minmax(0,1fr)_118px_112px_112px_96px_128px_52px]">
           <span>{t("date")}</span>
           <span>{t("description")}</span>
           <span>{t("category")}</span>
@@ -200,7 +202,7 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
                   ) : (
                     <article
                       key={k.id}
-                      className="notebook-row grid grid-cols-1 items-center gap-x-2 gap-y-1 border-b border-transparent px-1 py-2.5 sm:py-1 text-sm min-[480px]:grid-cols-2 xl:grid-cols-[148px_minmax(0,1fr)_118px_100px_100px_110px_110px_52px]"
+                      className="notebook-row grid grid-cols-1 items-center gap-x-2 gap-y-1 border-b border-transparent px-1 py-2.5 sm:py-1 text-sm min-[480px]:grid-cols-2 xl:grid-cols-[148px_minmax(0,1fr)_118px_112px_112px_96px_128px_52px]"
                     >
                       <span className="flex items-center justify-between gap-2 font-book text-[13px] text-slate-600 min-[480px]:col-span-2 min-[480px]:block xl:col-span-1 xl:block">
                         <span>{fd(k.tarih)}</span>
@@ -224,8 +226,8 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
                           />
                         </span>
                       </span>
-                      <span className="hidden text-right tabular-nums text-emerald-800 min-[480px]:block">{k.gelir ? fm(k.gelir, false) : ""}</span>
-                      <span className="hidden text-right tabular-nums text-rose-800 min-[480px]:block">{k.gider ? fm(k.gider, false) : ""}</span>
+                      <span className="hidden min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-right tabular-nums text-emerald-800 min-[480px]:block" title={k.gelir ? fm(k.gelir, false) : undefined}>{k.gelir ? fm(k.gelir, false) : ""}</span>
+                      <span className="hidden min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-right tabular-nums text-rose-800 min-[480px]:block" title={k.gider ? fm(k.gider, false) : undefined}>{k.gider ? fm(k.gider, false) : ""}</span>
                       <span className="hidden min-w-0 min-[480px]:block">
                         <span
                           className={`chip inline-flex max-w-full items-center gap-1 truncate whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] ${k.odemeTipi === "Nakit" ? "active-nakit" : k.odemeTipi === "Havale" ? "active-havale" : "active-kart"}`}
@@ -238,7 +240,7 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
                           />
                         </span>
                       </span>
-                      <span className="hidden text-right tabular-nums text-[var(--ink-soft)] min-[480px]:block">{fms(k.kasaEtkisi)}</span>
+                      <span className="hidden min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-right tabular-nums text-[var(--ink-soft)] min-[480px]:block" title={fms(k.kasaEtkisi)}>{fms(k.kasaEtkisi)}</span>
                       <span className="flex justify-end gap-1">
                         <button
                           className="dokunma grid min-w-11 place-items-center rounded-lg text-xs hover:bg-white/40"
@@ -385,7 +387,7 @@ function RowEditor({
   const saveText = saveLabel ?? t("nb_save");
   const fmsLocal = (v: number) => formatMoneySignedLocale(v, intl, currency);
   return (
-    <div className="grid grid-cols-1 items-center gap-x-2 gap-y-1 min-[480px]:grid-cols-2 xl:grid-cols-[148px_minmax(0,1fr)_118px_100px_100px_110px_110px_auto]">
+    <div className="grid grid-cols-1 items-center gap-x-2 gap-y-1 min-[480px]:grid-cols-2 xl:grid-cols-[148px_minmax(0,1fr)_118px_112px_112px_96px_128px_auto]">
       <input
         type="date"
         value={value.tarih}

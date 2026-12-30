@@ -1,7 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Ayarlar, AktifZiyaret, InitData, Kayit, KayitGirdi, Kategori, Musteri, MusteriGirdi, SohbetMesaji, Ziyaret, ZiyaretDurum, ZiyaretGirdi } from "./types";
 import { KATEGORILER, KATEGORI_ESKI } from "./types";
-import { addMonths, num, round2, toISODate } from "./format";
+import { num, round2, toISODate } from "./format";
 
 /**
  * Çok kiracılı veri katmanı (Supabase + RLS).
@@ -184,12 +184,13 @@ export function tenantDb(supa: SupabaseClient, businessId: string, businessName:
     const { data, error } = await supa.from("ayarlar").select("*").eq("business_id", businessId).limit(1).maybeSingle();
     if (error) throw error;
     if (!data) {
-      const today = toISODate();
-      const ilk = addMonths(today, 1).slice(0, 8) + "01";
+      // YENİ işletme = tamamen boş hesap (gelir/gider/net/nakit/kart/havale/müşteri/sipariş 0).
+      // Not: Bu yedek yalnızca ayarlar satırı hiç yoksa çalışır (trigger genelde oluşturur).
+      // Mevcut kullanıcıların satırlarına DOKUNULMAZ — geçmiş veriler korunur.
       const tam: Record<string, unknown> = {
         isletme_adi: businessName,
-        kira_tutari: 1500, kira_periyodu: 6, aylik_kira_karsiligi: 250,
-        para_birimi: "USD", kira_sonraki_tarih: ilk, acilis_bakiyesi: 125,
+        kira_tutari: 0, kira_periyodu: 1, aylik_kira_karsiligi: 0,
+        para_birimi: "USD", kira_sonraki_tarih: null, acilis_bakiyesi: 0,
         ai_motor: "otomatik", ollama_model: "gemma3:4b", whatsapp_alici: "",
         whatsapp_isletme: "", wa_sablon_alindi: "", wa_sablon_hazir: "",
         google_yorum_link: "",

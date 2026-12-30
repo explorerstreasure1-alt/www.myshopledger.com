@@ -16,7 +16,7 @@ import { KlavuzPaneli } from "./KlavuzPaneli";
 import { ProBanner } from "./ProBanner";
 import { PwaInstallBtn, KurulumModal } from "./PwaInstallBtn";
 
-export function LedgerApp({ initial, trial, sub }: { initial: InitData; trial?: { gun: number; email: string }; sub?: { plan: string; gun: number; email: string } }) {
+export function LedgerApp({ initial, trial, sub, sektor }: { initial: InitData; trial?: { gun: number; email: string }; sub?: { plan: string; gun: number; email: string }; sektor?: string }) {
   const { t, intl, currency, locale } = useT();
   const fm = (v: number) => formatMoneyLocale(v, intl, currency);
   const monthNames = getMonthNames(intl);
@@ -363,6 +363,19 @@ export function LedgerApp({ initial, trial, sub }: { initial: InitData; trial?: 
             <PwaInstallBtn />
             </div>
             <div className="snap-b"><ToolBtn onClick={() => router.push("/app/musteriler")}><I name="scissors" /> {t("mus_addCustomer")}</ToolBtn></div>
+            {/* Sektöre özel modül kısayolları (yalnızca ilgili sektörde görünür) */}
+            {sektor === "teknik-servis" ? (
+              <div className="snap-b"><ToolBtn onClick={() => router.push("/app/servis")}><I name="wrench" /> {t("sk_nav_servis")}</ToolBtn></div>
+            ) : null}
+            {sektor === "terzi" ? (
+              <div className="snap-b"><ToolBtn onClick={() => router.push("/app/olculer")}><I name="ruler" /> {t("sk_nav_olcu")}</ToolBtn></div>
+            ) : null}
+            {sektor === "ayakkabi" ? (
+              <div className="snap-b"><ToolBtn onClick={() => router.push("/app/ayakkabi")}><I name="footprints" /> {t("sk_nav_ayakkabi")}</ToolBtn></div>
+            ) : null}
+            {sektor === "kuru-temizleme" ? (
+              <div className="snap-b"><ToolBtn onClick={() => router.push("/app/siparisler")}><I name="shirt" /> {t("sk_nav_siparis")}</ToolBtn></div>
+            ) : null}
             <div className="snap-b"><ToolBtn onClick={() => setTakvimOpen(true)}><I name="calendar" /> {t("calendar")}</ToolBtn></div>
             <div className="snap-b"><ToolBtn onClick={() => setGunOpen(true)}><I name="day" /> {t("day_end")}</ToolBtn></div>
             <div className="snap-b"><ToolBtn onClick={() => setAyOpen(true)}><I name="month" /> {t("month_end")}</ToolBtn></div>
@@ -474,6 +487,7 @@ export function LedgerApp({ initial, trial, sub }: { initial: InitData; trial?: 
         onSifirla={sifirlaHepsi}
         onKiraBol={kiraBol}
         sub={sub}
+        sektor={sektor}
       />
       <TelefonModal open={telefonOpen} onClose={() => setTelefonOpen(false)} />
       <KurulumModal />

@@ -5,6 +5,7 @@ import type { Ayarlar, RaporOzet } from "@/lib/types";
 import { formatMoneyLocale, formatDate, formatDateLong, parseSayi, sayiVeyaSifir } from "@/lib/format";
 import { gonderRapor, raporCanvas, raporJpgIndir, type GonderFormati } from "@/lib/rapor-gorsel";
 import { waGonderenOnay } from "@/lib/wa-mesaj";
+import { GIZLI_NESNELER, SEKTORLER, sektorMu } from "@/lib/sector";
 import { I } from "./ui-icon";
 import { useT, catLabel } from "@/lib/i18n";
 
@@ -469,6 +470,8 @@ type SettingsProps = {
   onSifirla: () => void;
   onKiraBol: (ay: number) => Promise<boolean>;
   sub?: { plan: string; gun: number; email: string };
+  /** İşletme sektörü (bilgi amaçlı; modül kısayolları LedgerApp'ta gösterilir). */
+  sektor?: string;
 };
 
 export function AbonelikBolumu({ sub }: { sub?: { plan: string; gun: number; email: string } }) {
@@ -718,7 +721,321 @@ function HafizaBolumu({
   );
 }
 
-export function SettingsModal({ open, ayarlar, onClose, onSave, onYedekIndir, onYedekYukle, onSifirla, onKiraBol, sub }: SettingsProps) {
+/** Sektör gösterimi + değiştirme (Ayarlar'dan; ilk seçim ekranı tekrar açılmaz). */
+function SektorBolumu({ sektor }: { sektor?: string }) {
+  const { t } = useT();
+  const [seciliyor, setSeciliyor] = useState(false);
+  const [hata, setHata] = useState<string | null>(null);
+  const mevcut = sektorMu(sektor) ? sektor : null;
+
+  async function degistir(yeni: string) {
+    if (seciliyor || yeni === mevcut) return;
+    setSeciliyor(true);
+    setHata(null);
+    try {
+      const res = await fetch("/api/sector", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sektor: yeni }),
+      });
+      if (!res.ok) throw new Error("sector");
+      // Panel modülleri sektörle belirlenir → tam yenileme en güvenlisi.
+      window.location.reload();
+    } catch {
+      setHata(t("toast_saveFailed"));
+      setSeciliyor(false);
+    }
+  }
+
+  return (
+    <div className="rounded-2xl bg-slate-900 p-4 text-slate-100">
+      <p className="font-hand inline-flex items-center gap-2 text-2xl text-sky-200"><I name="globe" size={18} /> {t("set_sektor_baslik")}</p>
+      <p className="mt-1 text-[11px] text-slate-400">{t("set_sektor_hint")}</p>
+      <p className="mt-2 text-sm">
+        {t("sk_sektor_mevcut")}:{" "}
+        <span className="font-semibold text-teal-300">{mevcut ? t(sektorEtiketKey(mevcut)) : "—"}</span>
+      </p>
+      <div className="mt-2 grid grid-cols-2 gap-1.5">
+        {SEKTORLER.map((s) => (
+          <button
+            key={s}
+            type="button"
+            disabled={seciliyor || s === mevcut}
+            onClick={() => void degistir(s)}
+            className={`min-h-10 rounded-lg px-2 py-1.5 text-xs font-semibold ring-1 disabled:opacity-50 ${
+              s === mevcut ? "bg-teal-600 text-white ring-teal-500" : "bg-white/5 text-slate-200 ring-white/15 hover:bg-white/10"
+            }`}
+          >
+            {t(sektorEtiketKey(s))}
+          </button>
+        ))}
+      </div>
+      {hata ? <p className="mt-2 text-xs text-rose-300">{hata}</p> : null}
+    </div>
+  );
+}
+
+function sektorEtiketKey(s: string): string {
+  return s === "teknik-servis" ? "sk_sektor_teknik"
+    : s === "terzi" ? "sk_sektor_terzi"
+    : s === "ayakkabi" ? "sk_sektor_ayakkabi"
+    : "sk_sektor_kt";
+}
+
+/** Sektöre özel WhatsApp hazır mesaj şablonları (işletme özel; boş = dil varsayılanı). */
+const WA_SEKTOR_ALANLARI: Record<string, Array<{ key: string; etiket: string }>> = {
+  "teknik-servis": [
+    { key: "servis_kabul", etiket: "sk_wa_servis_kabul" },
+    { key: "servis_ariza", etiket: "sk_wa_servis_ariza" },
+    { key: "servis_onay", etiket: "sk_wa_servis_onay" },
+    { key: "servis_tamir", etiket: "sk_wa_servis_tamir" },
+    { key: "servis_teslim", etiket: "sk_wa_servis_teslim" },
+  ],
+  terzi: [
+    { key: "terzi_alindi", etiket: "sk_wa_terzi_alindi" },
+    { key: "terzi_prova", etiket: "sk_wa_terzi_prova" },
+    { key: "terzi_teslim", etiket: "sk_wa_terzi_teslim" },
+  ],
+  ayakkabi: [
+    { key: "ayakkabi_alindi", etiket: "sk_wa_ayk_alindi" },
+    { key: "ayakkabi_hazir", etiket: "sk_wa_ayk_hazir" },
+    { key: "ayakkabi_teslim", etiket: "sk_wa_ayk_teslim" },
+  ],
+  "kuru-temizleme": [
+    { key: "kt_alindi", etiket: "sk_wa_kt_alindi" },
+    { key: "kt_hazir", etiket: "sk_wa_kt_hazir" },
+    { key: "kt_teslim", etiket: "sk_wa_kt_teslim" },
+  ],
+};
+
+function WaSektorBolumu({ sektor }: { sektor?: string }) {
+  const { t } = useT();
+  const alanlar = (sektor && WA_SEKTOR_ALANLARI[sektor]) || null;
+  const [sablonler, setSablonler] = useState<Record<string, string>>({});
+  const [yuklendi, setYuklendi] = useState(false);
+  const [kaydediyor, setKaydediyor] = useState(false);
+  const [sonuc, setSonuc] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!alanlar) return;
+    let iptal = false;
+    void fetch("/api/sektor-ayarlar")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { waSablonler?: Record<string, string> } | null) => {
+        if (iptal) return;
+        if (j?.waSablonler) setSablonler(j.waSablonler);
+        setYuklendi(true);
+      })
+      .catch(() => { if (!iptal) setYuklendi(true); });
+    return () => { iptal = true; };
+  }, [sektor]);
+
+  if (!alanlar) return null;
+
+  async function kaydet() {
+    setKaydediyor(true);
+    setSonuc(null);
+    try {
+      const res = await fetch("/api/sektor-ayarlar", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ waSablonler: sablonler }),
+      });
+      if (!res.ok) throw new Error("wa");
+      setSonuc(t("toast_settingsSaved"));
+    } catch {
+      setSonuc(t("toast_saveFailed"));
+    } finally {
+      setKaydediyor(false);
+    }
+  }
+
+  return (
+    <div className="rounded-2xl bg-emerald-950 p-4 text-emerald-50 ring-1 ring-emerald-900">
+      <p className="font-hand inline-flex items-center gap-2 text-2xl text-emerald-200"><I name="phone" size={18} /> {t("set_waSektor_baslik")}</p>
+      <p className="mt-1 text-[11px] text-emerald-300/80">{t("set_waSektor_hint")}</p>
+      {!yuklendi ? (
+        <p className="mt-2 text-sm text-emerald-200/70">…</p>
+      ) : (
+        <div className="mt-2 grid gap-2">
+          {alanlar.map((a) => (
+            <label key={a.key} className="text-xs">
+              {t(a.etiket)}
+              <textarea
+                value={sablonler[a.key] ?? ""}
+                onChange={(e) => setSablonler((prev) => ({ ...prev, [a.key]: e.target.value.slice(0, 500) }))}
+                rows={2}
+                dir="auto"
+                className="mt-1 w-full rounded-lg border border-emerald-800 bg-emerald-900/40 px-2 py-1.5 text-sm text-emerald-50 outline-none focus:border-emerald-500"
+              />
+            </label>
+          ))}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              disabled={kaydediyor}
+              onClick={() => void kaydet()}
+              className="min-h-10 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white disabled:opacity-50"
+            >
+              {kaydediyor ? "…" : t("set_save")}
+            </button>
+            {sonuc ? <span className="text-xs text-emerald-200">{sonuc}</span> : null}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** Güvenlik & şifre kurtarma: anne adı + telefon + gizli nesne + 6 haneli PIN (hash'li). */
+function GuvenlikBolumu() {
+  const { t } = useT();
+  const [kayitli, setKayitli] = useState<boolean | null>(null);
+  const [gizli, setGizli] = useState(false);
+  const [anneAdi, setAnneAdi] = useState("");
+  const [telefon, setTelefon] = useState("");
+  const [gizliNesne, setGizliNesne] = useState("");
+  const [pin, setPin] = useState("");
+  const [pinTekrar, setPinTekrar] = useState("");
+  const [kaydediyor, setKaydediyor] = useState(false);
+  const [sonuc, setSonuc] = useState<string | null>(null);
+  const [hata, setHata] = useState<string | null>(null);
+
+  useEffect(() => {
+    let iptal = false;
+    void fetch("/api/kurtarma", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ action: "durum" }),
+    })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { kayitli?: boolean } | null) => {
+        if (iptal) return;
+        if (j && typeof j.kayitli === "boolean") setKayitli(j.kayitli);
+        else setKayitli(null);
+      })
+      .catch(() => { if (!iptal) setKayitli(null); });
+    return () => { iptal = true; };
+  }, []);
+
+  // Yerel modda (Supabase yok) kurtarma akışı yoktur → bölüm gizli kalır.
+  if (kayitli === null && !gizli) return null;
+
+  async function kaydetButon() {
+    if (kaydediyor) return;
+    setHata(null);
+    setSonuc(null);
+    if (anneAdi.trim().length < 2) { setHata(t("ayar_guv_anne")); return; }
+    if (telefon.replace(/\D/g, "").length < 10) { setHata(t("ayar_guv_tel")); return; }
+    if (!gizliNesne) { setHata(t("ayar_guv_nesne")); return; }
+    if (!/^\d{6}$/.test(pin)) { setHata(t("ayar_guv_pin")); return; }
+    if (pin !== pinTekrar) { setHata(t("giris_pinUyusmuyor")); return; }
+    setKaydediyor(true);
+    try {
+      const res = await fetch("/api/kurtarma", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "kaydet", anneAdi, telefon, gizliNesne, pin }),
+      });
+      const j = (await res.json()) as { ok?: boolean; error?: string };
+      if (!res.ok || !j.ok) throw new Error(j.error || "kaydet");
+      setKayitli(true);
+      setGizli(false);
+      setAnneAdi(""); setTelefon(""); setGizliNesne(""); setPin(""); setPinTekrar("");
+      setSonuc(t("ayar_guv_basili"));
+    } catch {
+      setHata(t("toast_saveFailed"));
+    } finally {
+      setKaydediyor(false);
+    }
+  }
+
+  return (
+    <div className="rounded-2xl bg-slate-900 p-4 text-slate-100">
+      <p className="font-hand inline-flex items-center gap-2 text-2xl text-amber-200"><I name="shield" size={18} /> {t("ayar_guv_baslik")}</p>
+      <p className="mt-1 text-[11px] text-slate-400">{t("ayar_guv_hint")}</p>
+      {kayitli ? (
+        <p className="mt-2 text-sm font-semibold text-emerald-300">✓ {t("ayar_guv_kayitli")}</p>
+      ) : (
+        <p className="mt-2 text-sm text-amber-200">{t("ayar_guv_kayitsiz")}</p>
+      )}
+      {!gizli && kayitli ? (
+        <button
+          type="button"
+          onClick={() => setGizli(true)}
+          className="mt-2 min-h-10 rounded-lg bg-white/10 px-3 py-1.5 text-sm font-semibold hover:bg-white/15"
+        >
+          {t("ayar_guv_kaydet")}
+        </button>
+      ) : null}
+      {!kayitli || gizli ? (
+        <div className="mt-2 grid gap-2">
+          <input
+            value={anneAdi}
+            onChange={(e) => setAnneAdi(e.target.value)}
+            placeholder={t("ayar_guv_anne")}
+            maxLength={40}
+            autoComplete="off"
+            className="min-h-11 w-full rounded-lg border border-slate-600 bg-white/5 px-3 py-2 text-sm outline-none focus:border-teal-500"
+          />
+          <input
+            value={telefon}
+            onChange={(e) => setTelefon(e.target.value)}
+            placeholder={t("ayar_guv_tel")}
+            inputMode="tel"
+            dir="ltr"
+            maxLength={20}
+            autoComplete="tel"
+            className="min-h-11 w-full rounded-lg border border-slate-600 bg-white/5 px-3 py-2 text-sm outline-none focus:border-teal-500"
+          />
+          <select
+            value={gizliNesne}
+            onChange={(e) => setGizliNesne(e.target.value)}
+            className="min-h-11 w-full rounded-lg border border-slate-600 bg-white/5 px-3 py-2 text-sm outline-none focus:border-teal-500"
+            aria-label={t("ayar_guv_nesne")}
+          >
+            <option value="">{t("ayar_guv_nesne")}</option>
+            {GIZLI_NESNELER.map((n) => (
+              <option key={n} value={n} className="text-slate-900">{n}</option>
+            ))}
+          </select>
+          <div className="grid grid-cols-2 gap-2">
+            <input
+              value={pin}
+              onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              placeholder={t("ayar_guv_pin")}
+              inputMode="numeric"
+              dir="ltr"
+              autoComplete="off"
+              className="min-h-11 w-full rounded-lg border border-slate-600 bg-white/5 px-3 py-2 text-center text-sm tracking-[0.3em] outline-none focus:border-teal-500"
+            />
+            <input
+              value={pinTekrar}
+              onChange={(e) => setPinTekrar(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              placeholder={t("giris_pinTekrar")}
+              inputMode="numeric"
+              dir="ltr"
+              autoComplete="off"
+              className="min-h-11 w-full rounded-lg border border-slate-600 bg-white/5 px-3 py-2 text-center text-sm tracking-[0.3em] outline-none focus:border-teal-500"
+            />
+          </div>
+          {hata ? <p className="text-xs text-rose-300">{hata}</p> : null}
+          {sonuc ? <p className="text-xs text-emerald-300">{sonuc}</p> : null}
+          <button
+            type="button"
+            disabled={kaydediyor}
+            onClick={() => void kaydetButon()}
+            className="min-h-11 rounded-lg bg-amber-500 px-4 py-2 text-sm font-bold text-slate-900 disabled:opacity-50"
+          >
+            {kaydediyor ? "…" : t("ayar_guv_kaydet")}
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function SettingsModal({ open, ayarlar, onClose, onSave, onYedekIndir, onYedekYukle, onSifirla, onKiraBol, sub, sektor }: SettingsProps) {
   const { t, currency } = useT();
   if (!open) return null;
   return (
@@ -807,6 +1124,11 @@ export function SettingsModal({ open, ayarlar, onClose, onSave, onYedekIndir, on
             <textarea name="waSablonHazir" defaultValue={ayarlar.waSablonHazir} rows={2} className="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2" />
           </label>
           <p className="text-xs text-slate-600">{t("set_waSablonHint")}</p>
+        </div>
+        <div className="mt-5 grid gap-3">
+          <SektorBolumu sektor={sektor} />
+          <WaSektorBolumu sektor={sektor} />
+          <GuvenlikBolumu />
         </div>
         <AbonelikBolumu sub={sub} />
         <HafizaBolumu onYedekIndir={onYedekIndir} onYedekYukle={onYedekYukle} onSifirla={onSifirla} />

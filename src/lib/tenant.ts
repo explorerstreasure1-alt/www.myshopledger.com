@@ -12,6 +12,10 @@ export type Business = {
   trial_ends_at: string;
   lemon_customer_id: string | null;
   lemon_subscription_id: string | null;
+  /** Sektör modülü: teknik-servis | terzi | ayakkabi | kuru-temizleme.
+   *  NULL = henüz seçim yapmadı (ilk girişte seçim ekranı). Migration
+   *  çalıştırılmadıysa kolon hiç gelmez → undefined sayılır. */
+  sektor?: string | null;
 };
 
 export type AuthContext =

@@ -186,6 +186,124 @@ export async function etiketCanvasCiz(a: EtiketAlan): Promise<HTMLCanvasElement>
   return c;
 }
 
+/* ===================== TEKNİK SERVİS ETİKETİ (60×40mm) =====================
+ * Mevcut terzi/kuru temizleme etiketi (etiketCanvasCiz) AYNEN korunur.
+ * Servis etiketi daha yoğun bilgi taşır: servis no, müşteri, cihaz, arıza,
+ * tarihler ve (varsayılan olarak) MASKELİ IMEI/seri.
+ */
+
+export type ServisEtiketAlan = {
+  dukkan: string;
+  servisNo: string;
+  musteriAd: string;
+  cihaz: string; // "Marka Model" birleşimi
+  ariza: string;
+  kabulTarihi: string;
+  tahminiTeslim: string;
+  imeiMaskeli: string; // maskeleme çağıran tarafından yapılır (maskeleSeri)
+  imeiTam: boolean; // true ise maskesiz göster (kullanıcı onayıyla)
+  imeiTamDeger: string; // tam IMEI/seri (imeiTam=false ise hiç çizilmez)
+  qrIcerik: string;
+};
+
+/** Arıza metnini iki satıra böl (kelime sınırından, maksimum uzunlukta). */
+function ikiSatiraBol(metin: string, maxKarakter: number): [string, string] {
+  const s = String(metin || "").trim().replace(/\s+/g, " ");
+  if (s.length <= maxKarakter) return [s, ""];
+  const kesim = s.lastIndexOf(" ", maxKarakter);
+  const nokta = kesim > maxKarakter * 0.5 ? kesim : maxKarakter;
+  return [s.slice(0, nokta).trim(), s.slice(nokta).trim().slice(0, maxKarakter + 6)];
+}
+
+/** 60×40mm teknik servis etiketini 203 DPI siyah-beyaz canvas'a çizer (480×320). */
+export async function servisEtiketCanvasCiz(a: ServisEtiketAlan): Promise<HTMLCanvasElement> {
+  const W = Math.round((ETIKET_GENIS_MM * ETIKET_DPI) / 25.4);
+  const H = Math.round((ETIKET_YUKSEK_MM * ETIKET_DPI) / 25.4);
+  const c = document.createElement("canvas");
+  c.width = W;
+  c.height = H;
+  const x = c.getContext("2d");
+  if (!x) return c;
+  const mm = W / ETIKET_GENIS_MM;
+  const X = (v: number) => v * mm;
+  const Y = (v: number) => v * (H / ETIKET_YUKSEK_MM);
+
+  x.fillStyle = "#000";
+  x.fillRect(0, 0, W, H);
+  x.fillStyle = "#fff";
+  x.strokeStyle = "rgba(255,255,255,0.7)";
+  x.lineWidth = 1;
+
+  // Köşe işaretleri (mevcut etiketle aynı dil)
+  const k = 2.2 * mm;
+  const k0 = 1.1 * mm;
+  x.beginPath();
+  x.moveTo(k0, k0 + k); x.lineTo(k0, k0); x.lineTo(k0 + k, k0);
+  x.moveTo(W - k0 - k, k0); x.lineTo(W - k0, k0); x.lineTo(W - k0, k0 + k);
+  x.moveTo(k0, H - k0 - k); x.lineTo(k0, H - k0); x.lineTo(k0 + k, H - k0);
+  x.moveTo(W - k0 - k, H - k0); x.lineTo(W - k0, H - k0); x.lineTo(W - k0, H - k0 - k);
+  x.stroke();
+
+  x.textBaseline = "top";
+  const serif = 'Georgia, "Times New Roman", serif';
+  const mono = 'ui-monospace, Menlo, Consolas, monospace';
+
+  // Satır 1: işletme adı (sol) + SERVİS NO (sağ, en büyük — ayırt edici bilgi)
+  x.font = `700 ${X(2.7)}px ${serif}`;
+  try { (x as unknown as { letterSpacing: string }).letterSpacing = `${X(0.4)}px`; } catch { /* yoksay */ }
+  x.fillText(a.dukkan.toUpperCase().slice(0, 20) || "SERVICE", X(3), Y(2.4), X(30));
+  try { (x as unknown as { letterSpacing: string }).letterSpacing = "0px"; } catch { /* yoksay */ }
+
+  x.font = `700 ${X(4)}px ${mono}`;
+  x.textAlign = "right";
+  x.fillText(a.servisNo.toUpperCase().slice(0, 14), X(57), Y(2.2), X(26));
+  x.textAlign = "left";
+
+  // Ayırıcı çizgi
+  x.strokeStyle = "rgba(255,255,255,0.5)";
+  x.beginPath();
+  x.moveTo(X(3), Y(8.2));
+  x.lineTo(X(57), Y(8.2));
+  x.stroke();
+
+  // QR (sağ alt, 11mm) — servis no + maskeli bilgi
+  const qrBoy = X(11);
+  const qrC = document.createElement("canvas");
+  await QRCode.toCanvas(qrC, a.qrIcerik || a.servisNo || "-", { width: Math.round(qrBoy), margin: 0, color: { dark: "#ffffff", light: "#000000" } });
+  x.drawImage(qrC, X(46), Y(27.5), qrBoy, qrBoy);
+
+  // Satır 2: müşteri adı
+  x.fillStyle = "#fff";
+  x.font = `700 ${X(4.2)}px ${serif}`;
+  x.fillText(a.musteriAd.toUpperCase().slice(0, 24) || "-", X(3), Y(9.6), X(41));
+
+  // Satır 3: cihaz (marka + model)
+  x.font = `700 ${X(3.2)}px ${mono}`;
+  x.fillText(a.cihaz.toUpperCase().slice(0, 30) || "-", X(3), Y(16.4), X(41));
+
+  // Satır 4-5: arıza (iki satır)
+  const [ariza1, ariza2] = ikiSatiraBol(a.ariza, 34);
+  x.font = `600 ${X(2.5)}px ${mono}`;
+  x.globalAlpha = 0.92;
+  if (ariza1) x.fillText(ariza1, X(3), Y(22.4), X(41));
+  if (ariza2) x.fillText(ariza2, X(3), Y(26.2), X(41));
+  x.globalAlpha = 1;
+
+  // Alt blok: tarihler + IMEI (solda), QR sağda
+  x.font = `700 ${X(2.3)}px ${mono}`;
+  x.fillText(`KABUL: ${a.kabulTarihi.slice(0, 10)}`, X(3), Y(30.6), X(26));
+  x.fillText(`TESLİM: ${a.tahminiTeslim ? a.tahminiTeslim.slice(0, 10) : "-"}`, X(3), Y(34.2), X(26));
+  const imeiMetni = a.imeiTam ? a.imeiTamDeger : a.imeiMaskeli;
+  if (imeiMetni) {
+    x.font = `600 ${X(2.2)}px ${mono}`;
+    x.globalAlpha = 0.85;
+    x.fillText(`IMEI/SN: ${imeiMetni.slice(0, 22)}`, X(3), Y(37.4), X(40));
+    x.globalAlpha = 1;
+  }
+
+  return c;
+}
+
 /** Siyah-beyaz canvas'tan D520 TSPL baskı baytı üretir. */
 export function tsplKur(bw: HTMLCanvasElement, kopya = 1, yogunlukSeviye = 2, boslukMm = ETIKET_BOSLUK_MM, genisMm = ETIKET_GENIS_MM, yuksekMm = ETIKET_YUKSEK_MM): Uint8Array {
   const W = bw.width;
