@@ -200,6 +200,12 @@ export const users = pgTable("users", {
    */
   sector: varchar("sector", { length: 24 }),
   plan: varchar("plan", { length: 20 }).notNull().default("free"),
+  /**
+   * Ücretsiz deneme bitişi (kayıt + 7 gün). plan='pro' olmadan bu tarih geçince
+   * hesap kilitlenir (bkz. src/lib/abonelik.ts + KilitEkrani). NULL = kolon
+   * migration öncesi → kilitleme YAPILMAZ (fail-safe).
+   */
+  trialEndsAt: timestamp("trial_ends_at", { mode: "date" }),
   status: varchar("status", { length: 20 }).notNull().default("active"),
   lockedUntil: timestamp("locked_until", { mode: "date" }),
   failedLoginAttempts: integer("failed_login_attempts").notNull().default(0),

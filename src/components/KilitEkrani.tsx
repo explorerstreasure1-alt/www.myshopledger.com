@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useT } from "@/lib/i18n";
 import { POLAR_DIRECT_LINKS, POLAR_PRICES, POLAR_PLAN_LABELS } from "@/lib/polar-public";
 import { I } from "./ui-icon";
@@ -9,6 +9,27 @@ export function KilitEkrani({ trialLeft, email, businessName }: { trialLeft: num
   const { t, locale } = useT();
   const [busy, setBusy] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
+
+  // Ödeme sonrası otomatik açılma: kullanıcı Polar'dan döndüğünde webhook henüz
+  // plan='pro' yazmamış olabilir. ~3 dk boyunca 5 sn'de bir hesap durumunu yokla;
+  // pro aktif olursa sayfayı tazele (kilit kendiliğinden düşer).
+  useEffect(() => {
+    let deneme = 0;
+    const id = window.setInterval(() => {
+      deneme += 1;
+      if (deneme > 36) {
+        window.clearInterval(id);
+        return;
+      }
+      void fetch("/api/auth/me", { cache: "no-store" })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((j: { user?: { plan?: string } } | null) => {
+          if (j?.user?.plan === "pro") window.location.reload();
+        })
+        .catch(() => undefined);
+    }, 5000);
+    return () => window.clearInterval(id);
+  }, []);
 
   // Dil-farkındalıklı tarife: Türkçe → Türkiye Özel ($3/ay), diğer diller → Global ($5/ay)
   const planKey = locale.startsWith("tr") ? ("tr" as const) : ("monthly" as const);

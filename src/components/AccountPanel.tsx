@@ -21,6 +21,7 @@ type MeUser = {
   email: string;
   role: string;
   plan: string;
+  trialEndsAt?: string | null;
   createdAt: string;
 };
 
@@ -196,6 +197,10 @@ export function AccountPanel({ initialSector }: { initialSector: string | null }
   }
 
   const pro = user?.plan === "pro";
+  // Kalan ücretsiz deneme günü (pro değilse ve tarih varsa göster).
+  const gunKalan = user?.trialEndsAt
+    ? Math.ceil((new Date(user.trialEndsAt).getTime() - Date.now()) / 86_400_000)
+    : null;
 
   return (
     <div className="relative min-h-dvh bg-gradient-to-b from-slate-50 to-slate-100 pb-16">
@@ -259,7 +264,11 @@ export function AccountPanel({ initialSector }: { initialSector: string | null }
             {pro ? (
               <span className="font-semibold text-teal-700">✓ {t("sub_pro")}</span>
             ) : (
-              <span>{t("free_plan")}</span>
+              <span>
+                {gunKalan !== null && gunKalan >= 0
+                  ? t("sub_days").replace("{n}", String(gunKalan))
+                  : t("free_plan")}
+              </span>
             )}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">

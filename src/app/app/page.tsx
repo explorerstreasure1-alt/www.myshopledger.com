@@ -1,8 +1,10 @@
 import { redirect } from "next/navigation";
 import { LedgerApp } from "@/components/LedgerApp";
+import { KilitEkrani } from "@/components/KilitEkrani";
 import { getSession } from "@/lib/auth/session";
 import { authDb } from "@/lib/auth/db";
 import { createScopedDb } from "@/lib/user-data";
+import { abonelikKilitli, trialGunKalan } from "@/lib/abonelik";
 import { hasDatabase } from "@/db";
 
 export const dynamic = "force-dynamic";
@@ -47,6 +49,18 @@ export default async function AppPage() {
   }
   if (!user || user.status !== "active") redirect("/giris?next=/app");
 
+  // Abonelik kilidi: ücretsiz deneme bitti ve plan pro değilse → kilit ekranı.
+  // (Ödeme akışı açık kalır: KilitEkrani Polar'a götürür; /hesabim kilitliyken de erişilebilir.)
+  if (abonelikKilitli(user)) {
+    return (
+      <KilitEkrani
+        trialLeft={trialGunKalan(user)}
+        email={user.email}
+        businessName={[user.ad, user.soyad].filter(Boolean).join(" ").trim() || "My Shop"}
+      />
+    );
+  }
+
   // Sektör seçimi tamamlanmamışsa önce sektör ekranı (TEST: yeni kullanıcı akışı)
   if (!user.sector) redirect("/secim");
 
@@ -72,10 +86,14 @@ export default async function AppPage() {
     );
   }
 
+  // Deneme sayacı gerçek veriyle iletilir: ProBanner son günlerde çıkar (gun <= 4),
+  // Ayarlar > Abonelik bölümü denemenin ilk günlerinde gizlenir (satış kokmasın).
+  const gun = trialGunKalan(user);
   return (
     <LedgerApp
       initial={initial}
-      sub={{ plan: user.plan, gun: 0, email: user.email }}
+      sub={{ plan: user.plan, gun, email: user.email }}
+      trial={user.plan === "pro" ? undefined : { gun, email: user.email }}
       sector={user.sector}
     />
   );

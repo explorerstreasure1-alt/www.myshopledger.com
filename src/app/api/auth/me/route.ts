@@ -31,6 +31,7 @@ export async function GET() {
         role: user.role,
         isAdmin: user.role === "admin" && isAdmin(user.email),
         plan: user.plan,
+        trialEndsAt: user.trialEndsAt ? new Date(user.trialEndsAt).toISOString() : null,
         status: user.status,
         lockedUntil: user.lockedUntil,
         lastLoginAt: user.lastLoginAt,

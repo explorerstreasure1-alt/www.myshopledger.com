@@ -3,6 +3,7 @@ import { hasDatabase } from "@/db";
 import { getSession } from "@/lib/auth/session";
 import { authDb } from "@/lib/auth/db";
 import { createScopedDb, type ScopedDb } from "@/lib/user-data";
+import { abonelikKilitli } from "@/lib/abonelik";
 import type { TenantDb } from "@/lib/data-tenant";
 
 export type Business = {
@@ -69,8 +70,32 @@ export async function resolveDb(): Promise<ResolveResult> {
     return { gate: NextResponse.json({ error: "unauthorized" }, { status: 401 }) };
   }
 
+  // Abonelik kilidi: ücretsiz deneme bitti ve plan pro değilse veri API'leri kapanır (402).
+  // /hesabim ve /api/billing/* AÇIK kalır — yükseltme/iptal akışı kilitli kullanıcıya da çalışır.
+  if (abonelikKilitli(user)) {
+    return {
+      gate: NextResponse.json(
+        { error: "subscription_required", message: "Ücretsiz deneme süreniz doldu. Devam etmek için Pro'ya geçin." },
+        { status: 402 }
+      ),
+    };
+  }
+
   const sector = user.sector ?? null;
-  const db = await createScopedDb(user.id, sector);
+  let db: ScopedDb;
+  try {
+    db = await createScopedDb(user.id, sector);
+  } catch (err) {
+    // DB'ye ulaşılamıyorsa (Neon kesintisi, tablo eksikleri) rota ÇÖKMEZ:
+    // 503 gate döner → istemci "tekrar deneyin" der; Server Component hatası olmaz.
+    console.error("[resolveDb] createScopedDb başarısız:", (err as Error)?.message);
+    return {
+      gate: NextResponse.json(
+        { error: "db_error", message: "Veritabanına şu an ulaşılamıyor. Lütfen biraz sonra tekrar deneyin." },
+        { status: 503 }
+      ),
+    };
+  }
   const business: Business = {
     id: user.id,
     owner_id: user.id,
@@ -79,7 +104,7 @@ export async function resolveDb(): Promise<ResolveResult> {
     currency: "USD",
     plan: user.plan === "pro" ? "pro" : "free",
     status: user.status,
-    trial_ends_at: "",
+    trial_ends_at: user.trialEndsAt ? new Date(user.trialEndsAt).toISOString() : "",
     lemon_customer_id: null,
     lemon_subscription_id: null,
   };

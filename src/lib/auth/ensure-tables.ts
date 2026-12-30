@@ -121,6 +121,13 @@ alter table users add column if not exists last_login_at timestamp;
 alter table users add column if not exists sector varchar(24);
 alter table password_reset_tokens add column if not exists source_admin_recovery_token_id uuid;
 
+-- Ücretsiz deneme bitişi (7 gün) — ABONELİK:
+--  (a) MEVCUT satırlar: dağıtım anı + 7 gün (caprazlık; yayında kimse anında kilitlenmez),
+--  (b) YENİ kayıtlar: createUserWithPin aynı değeri ayrıca yazar.
+-- KAYIT ÖNCESİ ŞART: bu ALTER AUTH_DDL'de olmalı — requireDb() her auth işleminde
+-- ensureAuthTables'i koşar; böylece trial_ends_at'e yazan hiçbir INSERT kolonsuz DB'de patlamaz.
+alter table users add column if not exists trial_ends_at timestamp default (now() + interval '7 days');
+
 -- ============================================================
 -- GÖÇ: GİZLİ SİMGE + BENZERSİZ 6 HANELİ PIN (idempotent)
 -- Mevcut kullanıcılar, e-postalar, şifreler, abonelikler ve

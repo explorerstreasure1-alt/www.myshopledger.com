@@ -13,6 +13,7 @@ import {
 import { ensureAuthTables } from "./ensure-tables";
 import { generateRecoveryPin, hashPassword, pinUniqueKey } from "./crypto";
 import { normalizeEmail, nfdVariantOf } from "./normalize";
+import { denemeBitisi } from "@/lib/abonelik";
 
 /** Veritabanı yoksa (DATABASE_URL tanımlanmamış) hata fırlatır. Neon gerekli. */
 async function requireDb() {
@@ -155,6 +156,8 @@ export const authDb = {
               role: input.role ?? "user",
               plan: "free",
               status: "active",
+              // Ücretsiz deneme: kayıt anı + 7 gün (bkz. src/lib/abonelik.ts).
+              trialEndsAt: denemeBitisi(),
             })
             .returning();
           await tx.insert(recoveryPins).values({
@@ -524,6 +527,7 @@ export const authDb = {
         role: users.role,
         plan: users.plan,
         sector: users.sector,
+        trialEndsAt: users.trialEndsAt,
         status: users.status,
         lockedUntil: users.lockedUntil,
         failedLoginAttempts: users.failedLoginAttempts,
