@@ -36,7 +36,7 @@ import type {
   ZiyaretGirdi,
 } from "./types";
 import { AY_DURUMLARI, KATEGORILER, KATEGORI_ESKI, TS_DURUMLARI } from "./types";
-import { addDays, addMonths, num, round2, toISODate } from "./format";
+import { num, round2, toISODate } from "./format";
 import { getDataDir } from "./file-store";
 
 /**
@@ -138,40 +138,23 @@ const HOS_GELDIN =
 /** Süreç başına: hangi kullanıcıların çalışma alanı hazır olduğunun önbelleği. */
 const calisanKullanici = new Set<string>();
 
-/** Yeni kullanıcı için demo defter (mevcut ürün davranışıyla aynı: örnek kayıtlarla açılır). */
-function demoKayitGirdileri(today: string): KayitGirdi[] {
-  const d = (offset: number) => addDays(today, offset);
-  return [
-    { tarih: d(-12), aciklama: "Opening cash alteration", kategori: "Service", gelir: 82, gider: 0, odemeTipi: "Nakit" },
-    { tarih: d(-12), aciklama: "Card alteration", kategori: "Service", gelir: 46.5, gider: 0, odemeTipi: "Kart" },
-    { tarih: d(-11), aciklama: "Fabric store", kategori: "Groceries", gelir: 0, gider: 8.9, odemeTipi: "Nakit" },
-    { tarih: d(-10), aciklama: "Daily alteration", kategori: "Service", gelir: 71, gider: 0, odemeTipi: "Nakit" },
-    { tarih: d(-10), aciklama: "Water bill", kategori: "Water", gelir: 0, gider: 4.2, odemeTipi: "Kart" },
-    { tarih: d(-8), aciklama: "Electricity bill", kategori: "Utilities", gelir: 0, gider: 12.5, odemeTipi: "Kart" },
-    { tarih: d(-7), aciklama: "Weekend alteration", kategori: "Service", gelir: 98, gider: 0, odemeTipi: "Nakit" },
-    { tarih: d(-7), aciklama: "Card alteration", kategori: "Service", gelir: 54, gider: 0, odemeTipi: "Kart" },
-    { tarih: d(-6), aciklama: "Heating bill", kategori: "Heating", gelir: 0, gider: 18.75, odemeTipi: "Kart" },
-    { tarih: d(-5), aciklama: "Shop cleaning supplies", kategori: "Workshop", gelir: 0, gider: 3.4, odemeTipi: "Nakit" },
-    { tarih: d(-4), aciklama: "Daily alteration", kategori: "Service", gelir: 64, gider: 0, odemeTipi: "Nakit" },
-    { tarih: d(-3), aciklama: "Home groceries", kategori: "Home", gelir: 0, gider: 5.6, odemeTipi: "Kart" },
-    { tarih: d(-2), aciklama: "Daily alteration", kategori: "Service", gelir: 73, gider: 0, odemeTipi: "Nakit" },
-    { tarih: d(-2), aciklama: "Card alteration", kategori: "Service", gelir: 39, gider: 0, odemeTipi: "Kart" },
-    { tarih: d(-1), aciklama: "Extra electricity", kategori: "Utilities", gelir: 0, gider: 3.8, odemeTipi: "Nakit" },
-    { tarih: today, aciklama: "Morning cash alteration", kategori: "Service", gelir: 27.5, gider: 0, odemeTipi: "Nakit" },
-    { tarih: today, aciklama: "Afternoon card alteration", kategori: "Service", gelir: 16.8, gider: 0, odemeTipi: "Kart" },
-  ];
-}
-
-function varsayilanAyarlar(today: string): Ayarlar {
+/**
+ * VARSAYILAN AYARLAR — BOŞ BAŞLANGIÇ (talimat §2):
+ * Yeni çalışma alanı tamamen SIFIRDAN açılır: gelir/gider/net/nakit/kart/havale
+ * toplamları, müşteri/sipariş/işlem sayıları 0; kira ve açılış bakiyesi 0.
+ * (Eski davranış: demo defter + kira 1500/açılış 125 tohumu — KALDIRILDI.
+ *  Kullanıcı ilk kaydını kendi yazar; hesap hep kendi oturumuna özeldir.)
+ */
+function varsayilanAyarlar(_today: string): Ayarlar {
   return {
     id: 1,
     isletmeAdi: "My Shop",
-    kiraTutari: 1500,
+    kiraTutari: 0,
     kiraPeriyodu: 6,
-    aylikKiraKarsiligi: 250,
+    aylikKiraKarsiligi: 0,
     paraBirimi: "USD",
-    kiraSonrakiTarih: addMonths(today, 1).slice(0, 8) + "01",
-    acilisBakiyesi: 125,
+    kiraSonrakiTarih: null,
+    acilisBakiyesi: 0,
     aiMotor: "otomatik",
     ollamaModel: "gemma3:4b",
     whatsappAlici: "",
@@ -348,26 +331,18 @@ async function ensureWorkspace(userId: string): Promise<void> {
     }
   }
 
-  // Yeni çalışma alanı: demo defter + ayarlar + karşılama mesajı
+  // Yeni çalışma alanı: TAMAMEN BOŞ açılır (talimat §2 + kullanıcı talebi):
+  //  - HİÇBİR demo/örnek kayıt yazılmaz (defter boş gelir; herkes kendi
+  //    işlemini kendi oturumunda sıfırdan yürütür).
+  //  - Ayarlar sıfırdan (kira 0, açılış bakiyesi 0 — bkz. varsayilanAyarlar).
+  //  - Yalnızca asistanın karşılama mesajı eklenir (iş verisi DEĞİLDİR;
+  //    sohbet paneli boş açılırsa kullanıcı ne yapacağını bilemez).
   const today = toISODate();
   await d.transaction(async (tx) => {
     await tx
       .insert(kullaniciAyarlar)
       .values(ayarlarSatiri(userId, varsayilanAyarlar(today)))
       .onConflictDoNothing();
-    const rows = demoKayitGirdileri(today).map((k) => ({
-      id: crypto.randomUUID(),
-      userId,
-      tarih: k.tarih,
-      aciklama: k.aciklama,
-      kategori: k.kategori,
-      gelir: k.gelir.toFixed(2),
-      gider: k.gider.toFixed(2),
-      odemeTipi: k.odemeTipi,
-      kasaEtkisi: round2(k.gelir - k.gider).toFixed(2),
-      olusturmaZamani: new Date(),
-    }));
-    await tx.insert(kayitlar).values(rows);
     await tx.insert(sohbetMesajlari).values({
       id: crypto.randomUUID(),
       userId,

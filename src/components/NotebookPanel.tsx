@@ -204,10 +204,11 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
                       key={k.id}
                       className="notebook-row grid grid-cols-1 items-center gap-x-2 gap-y-1 border-b border-transparent px-1 py-2.5 sm:py-1 text-sm min-[480px]:grid-cols-2 xl:grid-cols-[148px_minmax(0,1fr)_118px_112px_112px_96px_128px_52px]"
                     >
-                      <span className="flex items-center justify-between gap-2 font-book text-[13px] text-slate-600 min-[480px]:col-span-2 min-[480px]:block xl:col-span-1 xl:block">
-                        <span>{fd(k.tarih)}</span>
-                        {/* Mobilde para satırı tek satırda, etiketli */}
-                        <span className="flex items-center gap-2 tabular-nums min-[480px]:hidden">
+                      <span className="flex flex-wrap items-center justify-between gap-x-2 font-book text-[13px] text-slate-600 min-[480px]:col-span-2 min-[480px]:block xl:col-span-1 xl:block">
+                        <span className="shrink-0">{fd(k.tarih)}</span>
+                        {/* Mobilde para satırı: uzun tutarlarda çakışma olmasın —
+                            sarar (flex-wrap), sağa hizalanır, tarih asla ezilmez. */}
+                        <span className="flex min-w-0 flex-wrap items-center justify-end gap-2 tabular-nums text-end min-[480px]:hidden">
                           {k.gelir ? <span className="font-semibold text-emerald-800">+{fm(k.gelir, false)}</span> : null}
                           {k.gider ? <span className="font-semibold text-rose-800">−{fm(k.gider, false)}</span> : null}
                         </span>
@@ -485,7 +486,7 @@ function PayChip({
       title={title}
       aria-label={title}
       onClick={onClick}
-      className={`chip inline-flex min-h-10 max-w-full shrink-0 items-center gap-1 truncate whitespace-nowrap rounded-full px-3 text-xs sm:min-h-0 sm:px-1.5 sm:py-0.5 ${active ? (icon === "cash" ? "active-nakit" : icon === "transfer" ? "active-havale" : "active-kart") : ""}`}
+      className={`chip inline-flex min-h-11 max-w-full shrink-0 items-center justify-center gap-1 truncate whitespace-nowrap rounded-full px-3.5 text-xs sm:min-h-0 sm:px-1.5 sm:py-0.5 ${active ? (icon === "cash" ? "active-nakit" : icon === "transfer" ? "active-havale" : "active-kart") : ""}`}
     >
       <I
         name={icon}

@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ShieldCheck, Eye, EyeOff, Lock } from "lucide-react";
 import { useT } from "@/lib/i18n";
@@ -46,7 +46,6 @@ export default function GirisPage() {
 }
 
 function GirisIcerik() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { t } = useT();
   const [email, setEmail] = useState("");
@@ -111,8 +110,10 @@ function GirisIcerik() {
         return;
       }
       setBilgi(t("auth_success"));
-      router.replace(nextPath());
-      router.refresh();
+      // TAM SAYFA YÜKLEMESİ: yeni oturum çereği ilk GET'te garantili taşınır ve
+      // sunucu taze render alır. (router.replace/refresh bazen bayat RSC
+      // önbelleğine takılıp "giriş yaptım ama oturum açılmadı" durumuna yol açar.)
+      window.location.assign(nextPath());
     } catch (err) {
       setHata(err instanceof Error ? err.message : t("auth_err_general"));
     } finally {
