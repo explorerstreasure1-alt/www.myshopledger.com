@@ -226,16 +226,113 @@ async function legacyDosyaOku(): Promise<{
   }
 }
 
+/* ================= DEMO HESAP TEMİZLİĞİ (tek seferlik, KATI koşullu) ================= */
+
+/**
+ * Eski demo tohumlamasındaki 17 kaydı tanımlayan 13 açıklama.
+ * Yalnızca aşağıdaki temizlik sorgusu için kullanılır (kod dışına yazılmaz).
+ */
+const DEMO_ACIKLAMALAR = [
+  "Opening cash alteration",
+  "Card alteration",
+  "Fabric store",
+  "Daily alteration",
+  "Water bill",
+  "Electricity bill",
+  "Weekend alteration",
+  "Heating bill",
+  "Shop cleaning supplies",
+  "Home groceries",
+  "Extra electricity",
+  "Morning cash alteration",
+  "Afternoon card alteration",
+] as const;
+
+let demoTemizligiBitti = false;
+let demoTemizlikDeneme = 0;
+const DEMO_TEMIZLIK_MAX_DENEME = 3;
+
+/**
+ * Tek seferlik demo hesap temizliği — "BAŞKASININ GİRDİĞİ GÖRÜR, SIFIRLANMIŞ OLUR".
+ * ================================================================================
+ * Eski sürüm her yeni hesabı 17 örnek (demo) kayıt + kira 1500/açılış 125 ile
+ * tohumluyordu. Bu düzeltme KULLANILMIYOR artık (bkz. ensureWorkspace), ama
+ * tohumlanmış ESKİ hesapların verisi DB'de durur. Bu süpürme onları temizler —
+ * yalnızca ve yalnızca aşağıdklarının TAMAMI sağlanırsa (gerçek iş izi varsa
+ * hesaba ASLA dokunulmaz):
+ *   1) Ayarlar hâlâ demo tohum değerlerinde: "My Shop" + kira 1500 + aylık 250 + açılış 125
+ *   2) Defterde demo açıklmalarından FARKLI tek kayıt bile yok
+ *   3) Kayıt sayısı ≤ 17 (demo tohum sayısı)
+ *   4) Müşteri/ziyaret YOK ve sohbet ≤ 1 mesaj (karşılama)
+ * Uyan hesaplarda: demo kayıtlar silinir + ayarlar sıfırlanır → taze kayıtla
+ * BİREBİR aynı durum (boş defter). İdempotent: temizlenince koşul bir daha
+ * tutmaz; süreç/instance başına bir kez çalışır; hata uygulamayı ASLA engellemez.
+ */
+async function demoHesaplariniTemizle(): Promise<void> {
+  if (demoTemizligiBitti || demoTemizlikDeneme >= DEMO_TEMIZLIK_MAX_DENEME) return;
+  demoTemizlikDeneme += 1;
+  const d = db!;
+  try {
+    const liste = DEMO_ACIKLAMALAR.map((a) => `'${a}'`).join(", ");
+    const adayRes = await d.execute(sql`
+      select ka.user_id
+      from kullanici_ayarlar ka
+      where ka.isletme_adi = 'My Shop'
+        and ka.kira_tutari = 1500
+        and ka.aylik_kira_karsiligi = 250
+        and ka.acilis_bakiyesi = 125
+        and not exists (
+          select 1 from kayitlar k
+          where k.user_id = ka.user_id
+            and k.aciklama not in (${sql.raw(liste)})
+        )
+        and (select count(*) from kayitlar k2 where k2.user_id = ka.user_id) <= 17
+        and not exists (select 1 from musteriler m where m.user_id = ka.user_id)
+        and not exists (select 1 from ziyaretler z where z.user_id = ka.user_id)
+        and (select count(*) from sohbet_mesajlari s where s.user_id = ka.user_id) <= 1
+    `);
+    const rows = (adayRes as unknown as { rows: Array<Record<string, unknown>> }).rows ?? [];
+    for (const r of rows) {
+      const uid = String(r.user_id ?? "");
+      if (!uid) continue;
+      await d.transaction(async (tx) => {
+        await tx.delete(kayitlar).where(eq(kayitlar.userId, uid));
+        await tx
+          .update(kullaniciAyarlar)
+          .set({
+            kiraTutari: "0.00",
+            aylikKiraKarsiligi: "0.00",
+            acilisBakiyesi: "0.00",
+            kiraSonrakiTarih: null,
+            guncellemeZamani: new Date(),
+          })
+          .where(eq(kullaniciAyarlar.userId, uid));
+      });
+      console.log(`[user-data] Dokunulmamış demo hesap temizlendi (defter boşaldı, ayarlar sıfırlandı): ${uid}`);
+    }
+    demoTemizligiBitti = true;
+  } catch (err) {
+    // Temizlik başarısız olsa bile uygulama çalışmaya devam eder; sonraki
+    // süreçte yeniden denenir (bayrak yalnızca başarıda kapanır).
+    console.warn("[user-data] Demo temizliği atlandı:", (err as Error)?.message);
+  }
+}
+
 /**
  * Kullanıcının çalışma alanını hazırlar (idempotent):
  *  1. Ayar satırı varsa → hazır.
  *  2. Yoksa ve DB'de HİÇBİR kullanıcıya ait iş verisi yoksa (ilk kurulum) →
  *     eski masaüstü dosya verisi varsa BİR KEZ bu hesaba taşınır (geriye dönük
  *     geçiş: mevcut veriler kaybolmaz, rastgele kullanıcıya atanmaz).
- *  3. Aksi halde → demo defterle yeni çalışma alanı ekilir.
+ *  3. Aksi halde → TAMAMEN BOŞ yeni çalışma alanı ekilir (demo kayıt YOK,
+ *     kira/açılış bakiyesi 0 — herkes işlemini sıfırdan, kendi oturumunda yürütür).
+ * Ayrıca süreç başına bir kez: dokunulmamış eski demo hesapları temizlenir
+ * (bkz. demoHesaplariniTemizle — katı koşullu, gerçek işi olan hesaba dokunmaz).
  */
 async function ensureWorkspace(userId: string): Promise<void> {
   if (calisanKullanici.has(userId)) return;
+  // Süreç başına bir kez: eski tohumlanmış (dokunulmamış) demo hesapları boşalt.
+  await demoHesaplariniTemizle();
   const d = db!;
 
   const benim = await d

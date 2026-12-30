@@ -470,7 +470,10 @@ export function LedgerApp({
           </div>
         </div>
 
-        <div className={`grid min-h-0 flex-1 gap-3 ${kilavuzOpen ? "xl:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
+        {/* Kılavuz paneli açıkken: defter tarafı minmax(0,1fr) — taşmayı grid ENGELLEMEZ,
+            defter kartındaki overflow-x-auto devralır; kılavuz 300px'e daraltıldı ki
+            defter tablosu nefes alsın (NET sütunu asla boğulmasın). */}
+        <div className={`grid min-h-0 flex-1 gap-3 ${kilavuzOpen ? "xl:grid-cols-[minmax(0,1fr)_300px]" : ""}`}>
           <div className="min-w-0">
             <NotebookPanel
               kayitlar={kayitlar}
