@@ -15,15 +15,30 @@ if (-not (Test-Path (Join-Path $proje ".next"))) {
 }
 
 # Build sunucudan yeniyse eski chunk manifestini sunmaya devam eden sunucuyu yenile.
+# ESKİ SUNUCU TESPİTİ (sağlamlaştırıldı): dar regex ("next start -p 3001") komut
+# satırı biçimi Windows/PowerShell sürümüne göre değişebildiği için kaçırabiliyordu;
+# kaçan eski sunucu ESKİ ARAYÜZÜ (ör. düzeltme öncesi defter satırlarını) sunmaya
+# devam eder. Yerine: 3001'i dinleyen node süreci + komut satırında "next" geçmesi
+# + "dev" içermemesi (geliştirme sunucusuna dokunulmaz) + süreç build'den eski → öldür.
 $buildId = Join-Path $proje ".next\BUILD_ID"
 if (Test-Path $buildId) {
   $buildTime = (Get-Item $buildId).LastWriteTime
   $listeners = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
   foreach ($listener in $listeners) {
     $process = Get-CimInstance Win32_Process -Filter "ProcessId=$($listener.OwningProcess)"
-    $isDefterdar = $process.ExecutablePath -like "*node.exe" -and $process.CommandLine -match "next start -p $port"
-    if ($isDefterdar -and $process.CreationDate -lt $buildTime) {
-      Stop-Process -Id $listener.OwningProcess -Force
+    if (-not $process) { continue }
+    $cmd = [string]$process.CommandLine
+    $isDefterdar = $process.ExecutablePath -like "*node.exe" -and
+      $cmd -match "next" -and $cmd -notmatch "\bdev\b" -and
+      $process.CreationDate -lt $buildTime
+    if ($isDefterdar) {
+      Stop-Process -Id $listener.OwningProcess -Force -ErrorAction SilentlyContinue
+      # Portun gerçekten boşalmasını bekle (yeni sunucu bind edebilsin)
+      for ($i = 0; $i -lt 10; $i++) {
+        Start-Sleep -Milliseconds 300
+        if (-not (Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue)) { break }
+      }
+      break
     }
   }
 }
