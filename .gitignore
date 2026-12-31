@@ -11,3 +11,5 @@ tsconfig.tsbuildinfo
 
 # bozuk adli klasor (sonunda bosluk)
 data\ 
+# gecici derleme/debug klasorleri (test betikleri + ara ciktilar)
+.tmp-*/

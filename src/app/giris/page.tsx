@@ -167,7 +167,7 @@ function GirisIcerik() {
               <button
                 type="button"
                 onClick={() => setSifreGoster((v) => !v)}
-                aria-label={sifreGoster ? "Şifreyi gizle" : "Şifreyi göster"}
+                aria-label={sifreGoster ? t("auth_pass_hide") : t("auth_pass_show")}
                 className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"
               >
                 {sifreGoster ? <EyeOff size={16} /> : <Eye size={16} />}
