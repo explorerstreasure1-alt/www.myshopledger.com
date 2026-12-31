@@ -2143,12 +2143,119 @@ const adminRu: Record<string, string> = {
   admin_ok_sessions: "Все сессии пользователя завершены.",
 };
 
+/* ================= DİĞER ARAYÜZ ANAHTARLARI (gizli simge, etiket stüdyosu, tarife) ================= */
+
+const uiTr: Record<string, string> = {
+  gs_galeri: "Gizli sembol galerisi",
+  gs_secenek: "Gizli sembol seçeneği",
+  et_qrPh: "QR — boş = otomatik",
+  et_duzenleIpucu: "düzenlemek için tıkla",
+  et_yaziciUyumu: "Yazıcı uyumu",
+  et_yaziciUyumA: "Bu etiket baskısı şu yazıcı ile uyumludur:",
+  et_yaziciUyumB: "(Barkod/Adres/Posta Etiketi, pazaryerleri ile uyumlu) — bu yazıcıyı alın ve",
+  et_yaziciUyumC: "etiket kağıdı alın.",
+  price_diger: "Diğer tarifeler:",
+  price_onetime: "(tek seferlik)",
+  meta_guven_title: "Güven · Shop Ledger",
+  meta_guven_desc: "Shop Ledger ne yapar, verileriniz nasıl korunur ve bize nasıl ulaşılır — şeffaf güven sayfası.",
+};
+
+const uiEn: Record<string, string> = {
+  gs_galeri: "Secret symbol gallery",
+  gs_secenek: "Secret symbol option",
+  et_qrPh: "QR — empty = auto",
+  et_duzenleIpucu: "click to edit",
+  et_yaziciUyumu: "Printer compatibility",
+  et_yaziciUyumA: "This label printing is compatible with the",
+  et_yaziciUyumB: "(Barcode/Address/Postage Label, marketplace-compatible) — buy this printer and get",
+  et_yaziciUyumC: "label paper.",
+  price_diger: "Other plans:",
+  price_onetime: "(one-time)",
+  meta_guven_title: "Trust · Shop Ledger",
+  meta_guven_desc: "What Shop Ledger does, how your data is protected, and how to reach us — the transparent trust page.",
+};
+
+const uiDe: Record<string, string> = {
+  gs_galeri: "Galerie der geheimen Symbole",
+  gs_secenek: "Geheimes Symbol (Option)",
+  et_qrPh: "QR — leer = automatisch",
+  et_duzenleIpucu: "zum Bearbeiten klicken",
+  et_yaziciUyumu: "Druckerkompatibilität",
+  et_yaziciUyumA: "Dieser Etikettendruck ist kompatibel mit dem",
+  et_yaziciUyumB: "(Barcode-/Adress-/Postetikett, marktplatzkompatibel) — kaufen Sie diesen Drucker und",
+  et_yaziciUyumC: "Etikettenpapier.",
+  price_diger: "Andere Tarife:",
+  price_onetime: "(einmalig)",
+  meta_guven_title: "Vertrauen · Shop Ledger",
+  meta_guven_desc: "Was Shop Ledger bietet, wie Ihre Daten geschützt werden und wie Sie uns erreichen — die transparente Vertrauensseite.",
+};
+
+const uiFr: Record<string, string> = {
+  gs_galeri: "Galerie de l'icône secrète",
+  gs_secenek: "Option d'icône secrète",
+  et_qrPh: "QR — vide = auto",
+  et_duzenleIpucu: "cliquez pour modifier",
+  et_yaziciUyumu: "Compatibilité imprimante",
+  et_yaziciUyumA: "Cette impression d'étiquettes est compatible avec",
+  et_yaziciUyumB: "(étiquette code-barres / adresse / poste, compatible places de marché) — achetez cette imprimante et",
+  et_yaziciUyumC: "papier d'étiquettes.",
+  price_diger: "Autres formules :",
+  price_onetime: "(paiement unique)",
+  meta_guven_title: "Confiance · Shop Ledger",
+  meta_guven_desc: "Ce que fait Shop Ledger, comment vos données sont protégées et comment nous contacter — la page de confiance transparente.",
+};
+
+const uiEs: Record<string, string> = {
+  gs_galeri: "Galería del icono secreto",
+  gs_secenek: "Opción de icono secreto",
+  et_qrPh: "QR — vacío = auto",
+  et_duzenleIpucu: "haga clic para editar",
+  et_yaziciUyumu: "Compatibilidad de impresora",
+  et_yaziciUyumA: "Esta impresión de etiquetas es compatible con la",
+  et_yaziciUyumB: "(etiqueta de código de barras / dirección / envío, compatible con marketplaces) — compre esta impresora y",
+  et_yaziciUyumC: "papel de etiquetas.",
+  price_diger: "Otros planes:",
+  price_onetime: "(pago único)",
+  meta_guven_title: "Confianza · Shop Ledger",
+  meta_guven_desc: "Qué hace Shop Ledger, cómo se protegen sus datos y cómo contactarnos — la página de confianza transparente.",
+};
+
+const uiAr: Record<string, string> = {
+  gs_galeri: "معرض الرمز السري",
+  gs_secenek: "خيار الرمز السري",
+  et_qrPh: "QR — فارغ = تلقائي",
+  et_duzenleIpucu: "انقر للتعديل",
+  et_yaziciUyumu: "توافق الطابعة",
+  et_yaziciUyumA: "طباعة الملصقات هذه متوافقة مع",
+  et_yaziciUyumB: "(ملصق باركود / عنوان / بريد، متوافق مع منصات البيع) — اشترِ هذه الطابعة و",
+  et_yaziciUyumC: "ورق الملصقات.",
+  price_diger: "خطط أخرى:",
+  price_onetime: "(دفعة واحدة)",
+  meta_guven_title: "الثقة · Shop Ledger",
+  meta_guven_desc: "ما الذي تفعله Shop Ledger، وكيف تُحمى بياناتك، وكيف تتواصل معنا — صفحة الشفافية والثقة.",
+};
+
+const uiRu: Record<string, string> = {
+  gs_galeri: "Галерея секретного символа",
+  gs_secenek: "Секретный символ (вариант)",
+  et_qrPh: "QR — пусто = авто",
+  et_duzenleIpucu: "нажмите для изменения",
+  et_yaziciUyumu: "Совместимость с принтером",
+  et_yaziciUyumA: "Печать этих этикеток совместима с",
+  et_yaziciUyumB: "(штрихкод / адрес / почтовая этикетка, совместима с маркетплейсами) — купите этот принтер и",
+  et_yaziciUyumC: "бумагу для этикеток.",
+  price_diger: "Другие тарифы:",
+  price_onetime: "(разово)",
+  meta_guven_title: "Доверие · Shop Ledger",
+  meta_guven_desc: "Что делает Shop Ledger, как защищены ваши данные и как с нами связаться — прозрачная страница доверия.",
+};
+
 export const globalDicts: Record<LocaleCode, Record<string, string>> = {
-  tr: { ...tr, ...sektorTr, ...authTr, ...kurtarmaTr, ...adminTr },
-  en: { ...en, ...sektorEn, ...authEn, ...kurtarmaEn, ...adminEn },
-  de: { ...de, ...sektorDe, ...authDe, ...kurtarmaDe, ...adminDe },
-  fr: { ...fr, ...sektorFr, ...authFr, ...kurtarmaFr, ...adminFr },
-  es: { ...es, ...sektorEs, ...authEs, ...kurtarmaEs, ...adminEs },
-  ar: { ...ar, ...sektorAr, ...authAr, ...kurtarmaAr, ...adminAr },
-  ru: { ...ru, ...sektorRu, ...authRu, ...kurtarmaRu, ...adminRu },
+  tr: { ...tr, ...sektorTr, ...authTr, ...kurtarmaTr, ...adminTr, ...uiTr },
+  en: { ...en, ...sektorEn, ...authEn, ...kurtarmaEn, ...adminEn, ...uiEn },
+  de: { ...de, ...sektorDe, ...authDe, ...kurtarmaDe, ...adminDe, ...uiDe },
+  fr: { ...fr, ...sektorFr, ...authFr, ...kurtarmaFr, ...adminFr, ...uiFr },
+  es: { ...es, ...sektorEs, ...authEs, ...kurtarmaEs, ...adminEs, ...uiEs },
+  ar: { ...ar, ...sektorAr, ...authAr, ...kurtarmaAr, ...adminAr, ...uiAr },
+  ru: { ...ru, ...sektorRu, ...authRu, ...kurtarmaRu, ...adminRu, ...uiRu },
 };

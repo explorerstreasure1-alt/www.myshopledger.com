@@ -268,7 +268,7 @@ export function ReportModal({
                 </p>
               </div>
             </div>
-            <div className="stamp shrink-0 px-3 py-1 text-xs font-bold">{damga ?? (singleDate ? "GÜN SONU" : "Z RAPORU")}</div>
+            <div className="stamp shrink-0 px-3 py-1 text-xs font-bold">{damga ?? (singleDate ? t("stamp_gun") : t("stamp_z"))}</div>
           </div>
 
           {rapor ? (
