@@ -54,7 +54,7 @@ export function ProBanner({ gun, email }: { gun: number; email: string }) {
         className="grid h-11 w-11 place-items-center rounded-full bg-white/15 text-xs hover:bg-white/25 sm:h-8 sm:w-8"
         aria-label="×"
       >
-        <I name="close" size={12} />
+        <I name="close" size={14} />
       </button>
     </div>
   );

@@ -91,6 +91,22 @@ html {
   min-height: 44px;
 }
 
+/* PWA Install Banner animasyonu */
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-up {
+  animation: slide-up 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 /* Font yığınları: Latin için DM/Literata/Caveat, Kiril için Noto Sans,
    Arap/Fars için Noto Naskh Arabic. Ana fontlarda Arap glifi olmadığı için
    zincirin sonuna eklenir. */
@@ -412,6 +428,78 @@ html {
   .scroll-thin::-webkit-scrollbar {
     height: 4px;
   }
+
+  /* === AY/YIL SEÇİCİ: mobilde taşma ve hizalama düzeltmeleri === */
+  /* Seçici konteyneri: flex item'lar eşit yüksekliğinde, yazı kesilmez */
+  .period-selector {
+    min-height: 44px; /* dokunma hedefi */
+  }
+  /* Ok butonları: sabit boyut, flex-shrink-0 zaten var */
+  .period-selector button[aria-label] {
+    flex-shrink: 0;
+  }
+  /* Select kutuları: aynı yükseklikte, içeriğe göre genişler ama taşmaz */
+  .period-selector select {
+    min-height: 44px;
+    max-width: 100%;
+  }
+  /* Ay select'i: flex-1 ile kalan alanı alır, min-w-0 ile küçülebilir */
+  .period-selector .flex-1 {
+    min-width: 0;
+  }
+
+  /* === ARAÇ ÇUBUĞU (TOOLBAR): 2 sütunlu grid, eşit buton yükseklikleri === */
+  /* Grid container: w-full, 2 sütun, gap-1.5 */
+  .toolbar-grid {
+    width: 100%;
+  }
+  /* Her buton hücresi (.snap-b): içeriği ortala, minimum yükseklik */
+  .toolbar-grid > .snap-b {
+    display: flex;
+    align-items: stretch;
+  }
+  .toolbar-grid > .snap-b > button,
+  .toolbar-grid > .snap-b > div > button {
+    height: 100%;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* PWA butonu kuruluysa (h-0) grid yapısını bozmasın */
+  .toolbar-grid > .snap-b.h-0 {
+    display: none;
+  }
+
+  /* === FİNANSAL ÖZET KARTLARI (TotalsStrip): eşit yükseklik, taşma yok === */
+  .totals-strip-grid > div[class*="rounded-2xl"] {
+    min-height: 84px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .totals-strip-grid > div[class*="rounded-2xl"] > p:last-child {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  /* === HEADER ALT BİLGİ ÇUBUĞU (dönem/kira vb.): yatay taşma yok === */
+  .info-bar-grid {
+    overflow-wrap: anywhere;
+  }
+  .info-bar-grid p,
+  .info-bar-grid div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* Genel: header içindeki flex-wrap öğeler alt alta düzgün dizilsin */
+  header.flex.flex-wrap {
+    gap: 8px; /* gap-2 yerine biraz daha geniş */
+  }
+  header.flex.flex-wrap > * {
+    min-width: 0;
+  }
 }
 
 /* === 60x40 müşteri etiketi (ekranda önizleme + baskıda tam ölçü) === */
@@ -576,6 +664,16 @@ html {
 .desk-app svg {
   color: #34383f;
   stroke-width: 1.6;
+}
+
+/* ARAÇ ÇUBUĞU İKON KİLİDİ: .snap-b içindeki her ikon her ekranda TAM 16px.
+   Lucide glyph'leri aynı kutuda farklı yoğunlukta çizilir (Users dolgun, MoonStar
+   seyrek); ölçü sabitlenince mobilde "biri büyük biri küçük" algısı imkânsızlaşır.
+   width/height attribute'unu override eder — prop değişse bile boyut kaymaz. */
+.desk-app .snap-b button svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
 }
 
 .desk-app [class*="bg-emerald"] svg,

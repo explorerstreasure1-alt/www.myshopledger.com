@@ -13,24 +13,28 @@ const PIN_LOCKOUT_MINUTES = Number(process.env.AUTH_PIN_LOCKOUT_MINUTES) > 0 ? N
 /**
  * Şifremi unuttum / hesap kurtarma (talimat §5)
  * =============================================
- * Doğrulama bilgileri (üçlü, TAMAMI sunucuda karşılaştırılır):
+ * Doğrulama bilgileri (DÖRTLÜ, TAMAMI sunucuda karşılaştırılır):
  *   1. Kayıtlı e-posta adresi
  *   2. Gizli simge seçimi (katalogdan seçilen icon_id — users.gizli_icon_id ile eşleşmeli)
- *   3. Kayıt sırasında verilen 6 haneli PIN (Argon2id hash karşılaştırması)
+ *   3. Telefon numarasının SON 4 HANESİ (kayıtlı E.164 numaradan türetilir)
+ *   4. Kayıt sırasında verilen 6 haneli PIN (Argon2id hash karşılaştırması)
  *
  * E-posta doğrulama/sıfırlama E-POSTASI GÖNDERİLMEZ: tüm bilgiler doğruysa
  * kısa ömürlü (30 dk) TEK KULLANIMLIK sıfırlama token'ı yanıtta döner ve
  * arayüz kullanıcıyı doğrudan yeni şifre belirleme ekranına (/sifre-sifirla) yönlendirir.
  *
  * Güvenlik ilkeleri (talimat §6):
- * - Yanlış e-posta / yanlış simge / yanlış PIN → aynı GENEL hata (hangisinin yanlış
- *   olduğu dışarıya sızmaz; hesap varlığı ifşa edilmez).
+ * - Yanlış e-posta / yanlış simge / yanlış telefon sonu / yanlış PIN → aynı GENEL hata
+ *   (hangisinin yanlış olduğu dışarıya sızmaz; hesap varlığı ifşa edilmez).
  * - Rate limit: e-posta + IP başına (rl:forgot / rl:forgotIp).
  * - PIN deneme sayacı + geçici kilit: ART ARDA başarısız denemede hesap kurtarma kilitlenir.
- * - Her deneme security_audit_logs'a kaydedilir; PIN/hassas veri loglara YAZILMAZ.
+ * - Her deneme security_audit_logs'a kaydedilir; PIN/hassas veri loglara YAZILMAZ
+ *   (telefon son 4 de loglanmaz — yalnızca "eşleşmedi" işareti yazılır).
  * - PIN doğrulaması Argon2id verify (sabit zamanlı, güvenli karşılaştırma).
  * - 6 haneli PIN tek başına yeterli güvenlik değildir (1M kombinasyon): rate limit +
- *   kilit + üçlü doğrulama birlikte zorunludur.
+ *   kilit + dördlü doğrulama birlikte zorunludur.
+ * - Eski (telefonyuz) hesaplarda telefon faktörü ATLANIR (kaynak numara yok);
+ *   simge + PIN güvenliği aynen devam eder — kilitlenme yaratılmaz.
  */
 export async function POST(req: Request) {
   const unavailable = authUnavailable();
@@ -44,12 +48,15 @@ export async function POST(req: Request) {
 
   try {
     const body = await req.json();
-    const { email, gizliIconId, recoveryPin } = body || {};
+    const { email, gizliIconId, recoveryPin, telefonSonDort } = body || {};
 
-    if (!email || !gizliIconId || !recoveryPin) {
+    if (!email || !gizliIconId || !recoveryPin || !telefonSonDort) {
       return NextResponse.json({ error: "all_fields_required" }, { status: 400 });
     }
     if (!/^\d{6}$/.test(String(recoveryPin).trim())) {
+      return NextResponse.json({ error: "all_fields_required" }, { status: 400 });
+    }
+    if (!/^\d{4}$/.test(String(telefonSonDort).trim())) {
       return NextResponse.json({ error: "all_fields_required" }, { status: 400 });
     }
 
@@ -91,7 +98,24 @@ export async function POST(req: Request) {
       return genelHata();
     }
 
-    // ---- 2) 6 haneli PIN (Argon2id hash karşılaştırması — güvenli) ----
+    // ---- 2) Telefonun SON 4 HANESİ ----
+    // Kaynak: telefonE164 (standardize numara); eski kayıtlarda telefon alanına düşer.
+    // Yalnızca rakamlar karşılaştırılır (biçim farkları "+90552..." / "0552..." yansımasın).
+    const kayitliTel = `${user.telefonE164 || user.telefon || ""}`.replace(/\D/g, "");
+    const kayitliSonDort = kayitliTel.length >= 4 ? kayitliTel.slice(-4) : "";
+    if (kayitliSonDort) {
+      if (String(telefonSonDort).trim() !== kayitliSonDort) {
+        // Hangi faktörün yanlış olduğu sızmaz; numaranın kendisi loglanmaz.
+        await authDb.writeAuditLog(user.id, "recovery_failed", "telefon_son_dort_eslesmedi", ip);
+        return genelHata();
+      }
+    } else {
+      // Eski hesap: telefonyuz → bu faktör doğrulanamaz; ATLA (simge + PIN geçerli).
+      // Kilitlenme yaratılmamalı: yeni zorunluluk eski kullanıcıları dışarıda bırakmaz.
+      await authDb.writeAuditLog(user.id, "recovery_factor_skipped", "kayitli telefon yok — son-4 dogrulama atlandi", ip);
+    }
+
+    // ---- 3) 6 haneli PIN (Argon2id hash karşılaştırması — güvenli) ----
     const pinRecord = await authDb.getRecoveryPin(user.id);
     if (!pinRecord) {
       await authDb.writeAuditLog(user.id, "recovery_failed", "pin_kaydi_yok", ip);
@@ -119,13 +143,13 @@ export async function POST(req: Request) {
     await authDb.resetPinAttempts(user.id);
     await authDb.backfillPinUniqueKey(user.id, girilenPin);
 
-    // ---- 3) Şifre sıfırlama token'ı üret (DB'ye hash'i yazılır, 30 dk, tek kullanımlık) ----
+    // ---- 4) Şifre sıfırlama token'ı üret (DB'ye hash'i yazılır, 30 dk, tek kullanımlık) ----
     // E-posta GÖNDERİLMEZ: token yanıtta döner, arayüz doğrudan yeni şifre ekranına gider.
     const resetToken = generateToken(32);
     const resetExpires = new Date(Date.now() + 30 * 60 * 1000);
     await authDb.createPasswordResetToken(user.id, hashToken(resetToken), resetExpires);
 
-    await authDb.writeAuditLog(user.id, "password_reset_verified", "gizli simge + PIN doğrulandı, sıfırlama token'ı verildi", ip);
+    await authDb.writeAuditLog(user.id, "password_reset_verified", "gizli simge + telefon son 4 + PIN doğrulandı, sıfırlama token'ı verildi", ip);
 
     return NextResponse.json({
       ok: true,

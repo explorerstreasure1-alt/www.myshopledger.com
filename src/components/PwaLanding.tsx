@@ -307,7 +307,11 @@ export function PwaAnaKur() {
     if (olay) {
       // GERÇEK Android/masaüstü kurulum penceresi.
       const s = await kur();
-      if (s === "ok") return; // kuruldu → appinstalled/display-mode ile buton zaten gizlenir
+      if (s === "ok") {
+        // Kurulum tamam → uygulamaya git (uygulama içi akış; oturum yoksa girişe döner).
+        window.location.href = "/app";
+        return;
+      }
       // Reddedildi: buton görünür kalır, menü rehberiyle tekrar denenebilir.
       setSonuc(t("pwa_iptal"));
       setRehber("menu");

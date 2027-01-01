@@ -301,7 +301,7 @@ export function TeknikServisPaneli() {
             onClick={() => formAc()}
             className="ml-auto inline-flex min-h-11 items-center gap-1.5 rounded-full bg-teal-700 px-4 py-2 text-xs font-bold text-white shadow-sm hover:bg-teal-600"
           >
-            <I name="add" size={14} /> {t("ts_yeni_is")}
+            <I name="add" size={16} /> {t("ts_yeni_is")}
           </button>
         </div>
 
@@ -334,7 +334,7 @@ export function TeknikServisPaneli() {
               onClick={() => formAc()}
               className="mt-3 inline-flex min-h-11 items-center gap-1.5 rounded-full bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-700"
             >
-              <I name="add" size={14} /> {t("ts_yeni_is")}
+              <I name="add" size={16} /> {t("ts_yeni_is")}
             </button>
           </div>
         ) : (
@@ -466,7 +466,7 @@ export function TeknikServisPaneli() {
                       className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-rose-500 hover:bg-rose-50"
                       aria-label={t("delete")}
                     >
-                      <I name="delete" size={15} />
+                      <I name="delete" size={14} />
                     </button>
                   </div>
                 ))}
@@ -628,10 +628,10 @@ function IsKarti({
           rel="noopener noreferrer"
           className="inline-flex min-h-11 items-center gap-1 rounded-full bg-white px-3.5 py-2 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 sm:min-h-0 sm:py-1.5"
         >
-          <I name="receipt" size={12} /> {t("ts_fis")}
+          <I name="receipt" size={14} /> {t("ts_fis")}
         </a>
         <button onClick={onDuzenle} className="inline-flex min-h-11 items-center gap-1 rounded-full bg-white px-3.5 py-2 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 sm:min-h-0 sm:py-1.5">
-          <I name="edit" size={12} /> {t("edit")}
+          <I name="edit" size={14} /> {t("edit")}
         </button>
         <button onClick={onSil} className="ml-auto grid h-11 w-11 place-items-center rounded-full text-rose-500 hover:bg-rose-50 sm:h-8 sm:w-8" aria-label={t("delete")}>
           <I name="delete" size={14} />

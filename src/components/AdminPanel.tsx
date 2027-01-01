@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { Search, Unlock, KeyRound, LogOut, RefreshCw, ShieldAlert, Copy, Check } from "lucide-react";
+import { useT } from "@/lib/i18n";
 
 type AdminUser = {
   id: string;
@@ -24,12 +25,8 @@ type AdminUser = {
   activeSessions: number;
 };
 
-const SEKTOR_ETIKET: Record<string, string> = {
-  terzi: "Terzi",
-  kuru_temizleme: "Kuru temizleme",
-  teknik_servis: "Teknik servis",
-  ayakkabi: "Ayakkabı tamiri",
-};
+/** Bilinen sektör kodları —sector_* çeviri anahtarları bunlarla birebir. */
+const BILINEN_SEKTORLER = new Set(["terzi", "kuru_temizleme", "teknik_servis", "ayakkabi"]);
 
 type SessionRow = {
   id: string;
@@ -47,11 +44,15 @@ type AuditRow = {
   createdAt: string | Date;
 };
 
-function fmtDate(d: Date | string | null | undefined): string {
+function fmtDate(d: Date | string | null | undefined, intl = "tr-TR"): string {
   if (!d) return "—";
   const date = typeof d === "string" ? new Date(d) : d;
   if (Number.isNaN(date.getTime())) return "—";
-  return date.toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  try {
+    return date.toLocaleString(intl, { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  } catch {
+    return date.toLocaleString("tr-TR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+  }
 }
 
 function isLocked(u: AdminUser): boolean {
@@ -59,6 +60,7 @@ function isLocked(u: AdminUser): boolean {
 }
 
 export default function AdminPanel({ users: initialUsers, currentUserId }: { users: AdminUser[]; currentUserId: string }) {
+  const { t, intl } = useT();
   const [users, setUsers] = useState<AdminUser[]>(initialUsers);
   const [arama, setArama] = useState("");
   const [filtre, setFiltre] = useState<"hepsi" | "aktif" | "kilitli" | "dogrulanmamis">("hepsi");
@@ -134,14 +136,14 @@ export default function AdminPanel({ users: initialUsers, currentUserId }: { use
       });
       const json = await res.json();
       if (!res.ok) {
-        setHata(json.error === "forbidden" ? "Bu işlem için yetkiniz yok." : "Kurtarma kodu oluşturulamadı.");
+        setHata(json.error === "forbidden" ? t("admin_err_forbidden") : t("admin_err_unlock"));
         return;
       }
       setRecoveryCode(json.recoveryCode ? { code: json.recoveryCode, expiresAt: json.expiresAt } : null);
-      setBilgi("Hesap kilidi kaldırıldı, eski oturumlar sonlandırıldı. Tek kullanımlık kurtarma kodunu kopyalayıp kullanıcıya iletin.");
+      setBilgi(t("admin_ok_unlock"));
       await yenile();
     } catch {
-      setHata("Sunucu hatası.");
+      setHata(t("admin_err_server"));
     } finally {
       setBusy(false);
     }
@@ -158,14 +160,14 @@ export default function AdminPanel({ users: initialUsers, currentUserId }: { use
       });
       const json = await res.json();
       if (!res.ok) {
-        setHata(json.error === "forbidden" ? "Bu işlem için yetkiniz yok." : "PIN oluşturulamadı.");
+        setHata(json.error === "forbidden" ? t("admin_err_forbidden") : t("admin_err_pin"));
         return;
       }
       setRecoveryPin(json.recoveryPin || null);
-      setBilgi("Yeni kurtarma PIN'i oluşturuldu; eski PIN geçersiz kılındı. Yeni PIN yalnızca bu ekranda görünür — kullanıcıya güvenli iletin.");
+      setBilgi(t("admin_ok_pin"));
       await yenile();
     } catch {
-      setHata("Sunucu hatası.");
+      setHata(t("admin_err_server"));
     } finally {
       setBusy(false);
     }
@@ -182,14 +184,14 @@ export default function AdminPanel({ users: initialUsers, currentUserId }: { use
       });
       const json = await res.json();
       if (!res.ok) {
-        setHata(json.error === "forbidden" ? "Bu işlem için yetkiniz yok." : "Oturumlar sonlandırılamadı.");
+        setHata(json.error === "forbidden" ? t("admin_err_forbidden") : t("admin_err_sessions"));
         return;
       }
-      setBilgi("Kullanıcının tüm oturumları sonlandırıldı.");
+      setBilgi(t("admin_ok_sessions"));
       setSessions([]);
       await yenile();
     } catch {
-      setHata("Sunucu hatası.");
+      setHata(t("admin_err_server"));
     } finally {
       setBusy(false);
     }
@@ -216,19 +218,19 @@ export default function AdminPanel({ users: initialUsers, currentUserId }: { use
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
           <div>
             <h1 className="text-2xl font-extrabold flex items-center gap-2">
-              <ShieldAlert size={22} className="text-teal-700" /> Yönetici Paneli
+              <ShieldAlert size={22} className="text-teal-700" /> {t("admin_t")}
             </h1>
-            <p className="text-slate-600 text-sm">Kullanıcı yönetimi, oturum yönetimi, hesap kilidi açma ve kurtarma işlemleri.</p>
+            <p className="text-slate-600 text-sm">{t("admin_sub")}</p>
           </div>
           <div className="flex gap-2">
             <button
-              onClick={async () => { await yenile(); setBilgi("Liste güncellendi."); }}
+              onClick={async () => { await yenile(); setBilgi(t("admin_refreshed")); }}
               className="min-h-10 inline-flex items-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
             >
-              <RefreshCw size={14} /> Yenile
+              <RefreshCw size={14} /> {t("admin_refresh")}
             </button>
             <Link href="/app" className="min-h-10 inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-800">
-              ← Uygulamaya dön
+              {t("admin_back_app")}
             </Link>
           </div>
         </div>
@@ -243,12 +245,12 @@ export default function AdminPanel({ users: initialUsers, currentUserId }: { use
             <input
               value={arama}
               onChange={(e) => setArama(e.target.value)}
-              placeholder="İsim, e-posta veya telefon ile ara…"
+              placeholder={t("admin_search_ph")}
               className="min-h-11 w-full rounded-xl border border-slate-300 bg-white pl-9 pr-3 py-2 text-sm outline-none focus:border-teal-600"
             />
           </div>
           <div className="flex gap-1 rounded-xl bg-white p-1 ring-1 ring-slate-200">
-            {([["hepsi", "Hepsi"], ["aktif", "Aktif"], ["kilitli", "Kilitli"], ["dogrulanmamis", "Doğrulanmamış"]] as const).map(([k, etiket]) => (
+            {([["hepsi", t("admin_f_hepsi")], ["aktif", t("admin_f_aktif")], ["kilitli", t("admin_f_kilitli")], ["dogrulanmamis", t("admin_f_dogrulanmamis")]] as const).map(([k, etiket]) => (
               <button
                 key={k}
                 onClick={() => setFiltre(k)}
@@ -267,58 +269,58 @@ export default function AdminPanel({ users: initialUsers, currentUserId }: { use
             <table className="w-full text-sm min-w-[900px]">
               <thead className="bg-slate-50">
                 <tr className="text-left text-xs font-semibold text-slate-500">
-                  <th className="px-4 py-3">İsim</th>
-                  <th className="px-4 py-3">Soyisim</th>
-                  <th className="px-4 py-3">E-posta</th>
-                  <th className="px-4 py-3">Telefon</th>
-                  <th className="px-4 py-3">Sektör</th>
-                  <th className="px-4 py-3">Kayıt</th>
-                  <th className="px-4 py-3">Doğrulandı</th>
-                  <th className="px-4 py-3">Durum</th>
-                  <th className="px-4 py-3">Deneme</th>
-                  <th className="px-4 py-3">Son Giriş</th>
-                  <th className="px-4 py-3">Oturum</th>
-                  <th className="px-4 py-3">PIN</th>
-                  <th className="px-4 py-3 text-right">İşlem</th>
+                  <th className="px-4 py-3">{t("admin_th_name")}</th>
+                  <th className="px-4 py-3">{t("admin_th_surname")}</th>
+                  <th className="px-4 py-3">{t("admin_th_email")}</th>
+                  <th className="px-4 py-3">{t("admin_th_phone")}</th>
+                  <th className="px-4 py-3">{t("admin_th_sector")}</th>
+                  <th className="px-4 py-3">{t("admin_th_registered")}</th>
+                  <th className="px-4 py-3">{t("admin_th_verified")}</th>
+                  <th className="px-4 py-3">{t("admin_th_status")}</th>
+                  <th className="px-4 py-3">{t("admin_th_attempts")}</th>
+                  <th className="px-4 py-3">{t("admin_th_lastlogin")}</th>
+                  <th className="px-4 py-3">{t("admin_th_sessions")}</th>
+                  <th className="px-4 py-3">{t("admin_th_pin")}</th>
+                  <th className="px-4 py-3 text-right">{t("admin_th_actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filtreli.length === 0 ? (
-                  <tr><td colSpan={13} className="px-4 py-8 text-center text-slate-400">Kullanıcı bulunamadı.</td></tr>
+                  <tr><td colSpan={13} className="px-4 py-8 text-center text-slate-400">{t("admin_none")}</td></tr>
                 ) : filtreli.map((u) => {
                   const kilitli = isLocked(u);
                   return (
                     <tr key={u.id} className={selectedUserId === u.id ? "bg-teal-50/50" : undefined}>
-                      <td className="px-4 py-3 font-medium">{u.ad}{u.id === currentUserId ? <span className="ml-1 text-[10px] text-teal-700">(siz)</span> : null}</td>
+                      <td className="px-4 py-3 font-medium">{u.ad}{u.id === currentUserId ? <span className="ml-1 text-[10px] text-teal-700">{t("admin_you")}</span> : null}</td>
                       <td className="px-4 py-3">{u.soyad}</td>
                       <td className="px-4 py-3 font-mono text-xs">{u.email}</td>
                       <td className="px-4 py-3 font-mono text-xs">{u.telefon || "—"}</td>
                       <td className="px-4 py-3">
                         {u.sector ? (
                           <span className="inline-flex rounded-full bg-teal-100 px-2 py-1 text-[11px] font-semibold text-teal-800">
-                            {SEKTOR_ETIKET[u.sector] ?? u.sector}
+                            {BILINEN_SEKTORLER.has(u.sector) ? t(`sector_${u.sector}`) : u.sector}
                           </span>
                         ) : (
-                          <span className="text-[11px] text-slate-400">Seçilmedi</span>
+                          <span className="text-[11px] text-slate-400">{t("admin_sector_none")}</span>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-xs">{fmtDate(u.createdAt)}</td>
+                      <td className="px-4 py-3 text-xs">{fmtDate(u.createdAt, intl)}</td>
                       <td className="px-4 py-3">
                         <span className={`inline-flex px-2 py-1 rounded-full text-[11px] font-semibold ${u.emailVerified ? "bg-teal-100 text-teal-800" : "bg-amber-100 text-amber-800"}`}>
-                          {u.emailVerified ? "Evet" : "Hayır"}
+                          {u.emailVerified ? t("admin_yes") : t("admin_no")}
                         </span>
                       </td>
                       <td className="px-4 py-3">
                         <span className={`inline-flex px-2 py-1 rounded-full text-[11px] font-semibold ${kilitli ? "bg-rose-100 text-rose-800" : u.status === "active" ? "bg-teal-100 text-teal-800" : "bg-slate-100 text-slate-700"}`}>
-                          {kilitli ? "KİLİTLİ" : u.status}
+                          {kilitli ? t("admin_locked") : u.status}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-xs">{u.failedLoginAttempts > 0 ? <span className="text-rose-600 font-semibold">{u.failedLoginAttempts}</span> : "0"}</td>
-                      <td className="px-4 py-3 text-xs">{fmtDate(u.lastLoginAt)}</td>
+                      <td className="px-4 py-3 text-xs">{fmtDate(u.lastLoginAt, intl)}</td>
                       <td className="px-4 py-3 text-xs">{u.activeSessions}</td>
                       <td className="px-4 py-3">
                         <span className={`inline-flex px-2 py-1 rounded-full text-[11px] font-semibold ${u.hasRecoveryPin ? "bg-teal-100 text-teal-800" : "bg-slate-100 text-slate-500"}`}>
-                          {u.hasRecoveryPin ? "Var" : "Yok"}
+                          {u.hasRecoveryPin ? t("admin_pin_yes") : t("admin_pin_no")}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right">
@@ -332,7 +334,7 @@ export default function AdminPanel({ users: initialUsers, currentUserId }: { use
                           }}
                           className="min-h-9 rounded-xl border border-slate-300 px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-50"
                         >
-                          İşlemler
+                          {t("admin_actions")}
                         </button>
                       </td>
                     </tr>
@@ -347,8 +349,8 @@ export default function AdminPanel({ users: initialUsers, currentUserId }: { use
           <div className="mt-6 rounded-xl border border-slate-200 bg-white p-4 sm:p-6 shadow-sm">
             <h2 className="text-lg font-bold mb-1">{user.ad} {user.soyad}</h2>
             <p className="text-sm text-slate-600 mb-4">
-              {user.email} · {user.telefon || "telefon yok"} · Kayıt: {fmtDate(user.createdAt)}
-              {isLocked(user) && user.lockedUntil ? <span className="ml-2 text-rose-600 font-semibold">Kilit bitiş: {fmtDate(user.lockedUntil)}</span> : null}
+              {user.email} · {user.telefon || t("admin_no_phone")} · {t("admin_registered_label")} {fmtDate(user.createdAt, intl)}
+              {isLocked(user) && user.lockedUntil ? <span className="ml-2 text-rose-600 font-semibold">{t("admin_lock_until")} {fmtDate(user.lockedUntil, intl)}</span> : null}
             </p>
 
             <div className="grid gap-2 sm:grid-cols-3">
@@ -356,84 +358,83 @@ export default function AdminPanel({ users: initialUsers, currentUserId }: { use
                 onClick={() => unlockAccount(user.id)}
                 disabled={busy}
                 className="min-h-12 rounded-xl bg-teal-900 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50 flex items-center justify-center gap-2"
-                title="Kilidi kaldırır, oturumları sonlandırır ve tek kullanımlık kurtarma kodu üretir"
+                title={t("admin_unlock_title")}
               >
-                <Unlock size={15} /> {busy ? "İşleniyor…" : "HESAP KİLİDİNİ AÇ"}
+                <Unlock size={15} /> {busy ? t("admin_working") : t("admin_unlock_btn")}
               </button>
               <button
                 onClick={() => createRecoveryPin(user.id)}
                 disabled={busy}
                 className="min-h-12 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white disabled:opacity-50 flex items-center justify-center gap-2"
               >
-                <KeyRound size={15} /> {busy ? "İşleniyor…" : "Yeni Kurtarma PIN'i"}
+                <KeyRound size={15} /> {busy ? t("admin_working") : t("admin_new_pin_btn")}
               </button>
               <button
                 onClick={() => endSessions(user.id)}
                 disabled={busy}
                 className="min-h-12 rounded-xl border border-rose-300 bg-white px-4 py-2.5 text-sm font-semibold text-rose-700 disabled:opacity-50 flex items-center justify-center gap-2 hover:bg-rose-50"
               >
-                <LogOut size={15} /> Oturumları Sonlandır
+                <LogOut size={15} /> {t("admin_end_sessions_btn")}
               </button>
             </div>
 
             {recoveryCode && (
               <div className="mt-4 p-4 rounded-xl bg-amber-50 border border-amber-200">
-                <p className="text-sm font-semibold text-amber-800 mb-2">Tek kullanımlık kurtarma kodu (süre: {fmtDate(recoveryCode.expiresAt)}):</p>
+                <p className="text-sm font-semibold text-amber-800 mb-2">{t("admin_rec_code_label")} {fmtDate(recoveryCode.expiresAt, intl)}):</p>
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-mono font-bold text-amber-900 text-lg tracking-wider">{recoveryCode.code}</span>
                   <button
                     onClick={() => kopyala(recoveryCode.code, "kod")}
                     className="min-h-9 rounded-xl border border-amber-300 px-3 py-1.5 text-xs text-amber-700 hover:bg-amber-100 inline-flex items-center gap-1"
                   >
-                    {kopyalandi === "kod" ? <><Check size={12} /> Kopyalandı</> : <><Copy size={12} /> Kopyala</>}
+                    {kopyalandi === "kod" ? <><Check size={12} /> {t("admin_copied")}</> : <><Copy size={12} /> {t("admin_copy")}</>}
                   </button>
                 </div>
                 <p className="text-xs text-amber-700 mt-2 leading-relaxed">
-                  Bu kod yalnızca şu an görünür. Kullanıcıya iletin: <b>/kurtarma</b> sayfasında e-posta + kod ile girip yeni şifresini belirleyebilir.
-                  Yeni şifre kaydedildiğinde kod otomatik geçersiz olur.
+                  {t("admin_rec_code_help")}
                 </p>
               </div>
             )}
 
             {recoveryPin && (
               <div className="mt-4 p-4 rounded-xl bg-teal-50 border border-teal-200">
-                <p className="text-sm font-semibold text-teal-800 mb-2">Yeni kurtarma PIN&apos;i (eski PIN geçersiz kılındı):</p>
+                <p className="text-sm font-semibold text-teal-800 mb-2">{t("admin_pin_label")}</p>
                 <div className="flex items-center gap-2 flex-wrap">
                   <span className="font-mono font-bold text-teal-900 text-2xl tracking-widest">{recoveryPin}</span>
                   <button
                     onClick={() => kopyala(recoveryPin!, "pin")}
                     className="min-h-9 rounded-xl border border-teal-300 px-3 py-1.5 text-xs text-teal-700 hover:bg-teal-100 inline-flex items-center gap-1"
                   >
-                    {kopyalandi === "pin" ? <><Check size={12} /> Kopyalandı</> : <><Copy size={12} /> Kopyala</>}
+                    {kopyalandi === "pin" ? <><Check size={12} /> {t("admin_copied")}</> : <><Copy size={12} /> {t("admin_copy")}</>}
                   </button>
                 </div>
-                <p className="text-xs text-teal-700 mt-2">PIN yalnızca bu ekranda görünür; veritabanında yalnızca hash&apos;i saklanır. Kullanıcıya güvenli iletin.</p>
+                <p className="text-xs text-teal-700 mt-2">{t("admin_pin_help")}</p>
               </div>
             )}
 
             {/* Oturum yönetimi (talimat §8.B) */}
             <div className="mt-6">
-              <h3 className="text-sm font-bold text-slate-700 mb-2">Aktif Oturumlar ({sessions?.length ?? "…"})</h3>
+              <h3 className="text-sm font-bold text-slate-700 mb-2">{t("admin_sessions_title")} ({sessions?.length ?? "…"})</h3>
               {sessions === null ? (
-                <p className="text-xs text-slate-400">Yükleniyor…</p>
+                <p className="text-xs text-slate-400">{t("admin_loading")}</p>
               ) : sessions.length === 0 ? (
-                <p className="text-xs text-slate-400">Aktif oturum yok.</p>
+                <p className="text-xs text-slate-400">{t("admin_no_sessions")}</p>
               ) : (
                 <div className="overflow-x-auto rounded-xl ring-1 ring-slate-200">
                   <table className="w-full text-xs min-w-[560px]">
                     <thead className="bg-slate-50 text-left text-slate-500">
                       <tr>
-                        <th className="px-3 py-2">Oluşturma</th>
-                        <th className="px-3 py-2">Bitiş</th>
-                        <th className="px-3 py-2">IP</th>
-                        <th className="px-3 py-2">Cihaz</th>
+                        <th className="px-3 py-2">{t("admin_th_created")}</th>
+                        <th className="px-3 py-2">{t("admin_th_expires")}</th>
+                        <th className="px-3 py-2">{t("admin_th_ip")}</th>
+                        <th className="px-3 py-2">{t("admin_th_device")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
                       {sessions.map((s) => (
                         <tr key={s.id}>
-                          <td className="px-3 py-2">{fmtDate(s.createdAt)}</td>
-                          <td className="px-3 py-2">{fmtDate(s.expiresAt)}</td>
+                          <td className="px-3 py-2">{fmtDate(s.createdAt, intl)}</td>
+                          <td className="px-3 py-2">{fmtDate(s.expiresAt, intl)}</td>
                           <td className="px-3 py-2 font-mono">{s.ipAddress || "—"}</td>
                           <td className="px-3 py-2 max-w-[220px] truncate" title={s.userAgent}>{s.userAgent || "—"}</td>
                         </tr>
@@ -446,18 +447,18 @@ export default function AdminPanel({ users: initialUsers, currentUserId }: { use
 
             {/* Son güvenlik işlemleri (talimat §8.B) */}
             <div className="mt-6">
-              <h3 className="text-sm font-bold text-slate-700 mb-2">Son Güvenlik İşlemleri</h3>
+              <h3 className="text-sm font-bold text-slate-700 mb-2">{t("admin_audit_title")}</h3>
               {auditLogs === null ? (
-                <p className="text-xs text-slate-400">Yükleniyor…</p>
+                <p className="text-xs text-slate-400">{t("admin_loading")}</p>
               ) : auditLogs.length === 0 ? (
-                <p className="text-xs text-slate-400">Kayıt yok.</p>
+                <p className="text-xs text-slate-400">{t("admin_no_logs")}</p>
               ) : (
                 <ul className="max-h-64 overflow-y-auto scroll-thin divide-y divide-slate-100 rounded-xl ring-1 ring-slate-200">
                   {auditLogs.map((l) => (
                     <li key={l.id} className="px-3 py-2 text-xs flex flex-wrap items-center gap-2">
                       <span className="font-mono font-semibold text-slate-700">{l.action}</span>
                       <span className="text-slate-500">{l.details}</span>
-                      <span className="ml-auto text-slate-400">{fmtDate(l.createdAt)}</span>
+                      <span className="ml-auto text-slate-400">{fmtDate(l.createdAt, intl)}</span>
                     </li>
                   ))}
                 </ul>
@@ -467,7 +468,7 @@ export default function AdminPanel({ users: initialUsers, currentUserId }: { use
         )}
 
         <p className="mt-6 text-center text-[11px] text-slate-400">
-          Yönetici işlemleri güvenlik günlüğüne kaydedilir. Şifre, PIN ve token&apos;lar hiçbir logda düz metin tutulmaz.
+          {t("admin_footer")}
         </p>
       </div>
     </div>

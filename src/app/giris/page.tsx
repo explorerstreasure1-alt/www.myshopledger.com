@@ -1,12 +1,13 @@
 "use client";
 
 import { Suspense, useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { ShieldCheck, Eye, EyeOff, Lock } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { AnimatedLedgerBg } from "@/components/AnimatedLedgerBg";
 import { GlobalBar } from "@/components/GlobalBar";
+import { PwaInstallBanner } from "@/components/PwaInstallBanner";
 
 /** Yönetici iletişim bilgileri (talimat §9) — kilit/kurtarma ekranlarında gösterilir. */
 const YONETICI = {
@@ -16,14 +17,13 @@ const YONETICI = {
 };
 
 function YoneticiKart() {
+  const { t } = useT();
   return (
     <div className="mt-4 rounded-2xl bg-slate-50 p-4 text-center ring-1 ring-slate-200">
-      <p className="text-xs font-bold uppercase tracking-[0.15em] text-slate-500">Hesabınıza erişemiyor musunuz?</p>
-      <p className="mt-2 text-xs leading-relaxed text-slate-600">
-        Tüm hesap kurtarma ve doğrulama aşamalarını tamamlayamadınız. Hesabınızın tekrar açılması için lütfen yöneticimizle iletişime geçin.
-      </p>
+      <p className="text-xs font-bold uppercase tracking-[0.15em] text-slate-500">{t("yonetici_baslik")}</p>
+      <p className="mt-2 text-xs leading-relaxed text-slate-600">{t("yonetici_metin")}</p>
       <p className="mt-2 text-xs text-slate-700">
-        <span className="font-semibold">Yönetici:</span> {YONETICI.ad}
+        <span className="font-semibold">{t("yonetici_label")}</span> {YONETICI.ad}
       </p>
       <div className="mt-2 flex flex-col items-center gap-1 text-xs">
         <a href={`mailto:${YONETICI.email}`} className="font-semibold text-teal-700 underline underline-offset-4 hover:text-teal-900">
@@ -46,7 +46,6 @@ export default function GirisPage() {
 }
 
 function GirisIcerik() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { t } = useT();
   const [email, setEmail] = useState("");
@@ -111,8 +110,10 @@ function GirisIcerik() {
         return;
       }
       setBilgi(t("auth_success"));
-      router.replace(nextPath());
-      router.refresh();
+      // TAM SAYFA YÜKLEMESİ: yeni oturum çereği ilk GET'te garantili taşınır ve
+      // sunucu taze render alır. (router.replace/refresh bazen bayat RSC
+      // önbelleğine takılıp "giriş yaptım ama oturum açılmadı" durumuna yol açar.)
+      window.location.assign(nextPath());
     } catch (err) {
       setHata(err instanceof Error ? err.message : t("auth_err_general"));
     } finally {
@@ -167,7 +168,7 @@ function GirisIcerik() {
               <button
                 type="button"
                 onClick={() => setSifreGoster((v) => !v)}
-                aria-label={sifreGoster ? "Şifreyi gizle" : "Şifreyi göster"}
+                aria-label={sifreGoster ? t("auth_pass_hide") : t("auth_pass_show")}
                 className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600"
               >
                 {sifreGoster ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -225,6 +226,7 @@ function GirisIcerik() {
           </div>
         </div>
       </div>
+      <PwaInstallBanner />
     </div>
   );
 }

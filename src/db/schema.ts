@@ -184,6 +184,13 @@ export const users = pgTable("users", {
   telefon: text("telefon").notNull().default(""),
   email: text("email").notNull().unique(),
   passwordHash: text("password_hash").notNull(),
+  /**
+   * Telefonun E.164 standardı hâli ("+905521234567") — TEK numara = TEK hesap
+   * kuralının anahtarı (talimat PHASE 12 §1). Partial UNIQUE indeks bu kolonu
+   * korur (yalnızca boş olmayanlar); eski kayıtlar migration adımlarında
+   * libphonenumber ile geriye doldurulur. Boş = çözülemedi → indeks dışında.
+   */
+  telefonE164: text("telefon_e164").notNull().default(""),
   /** Eski (metin tabanlı) gizli nesne — yalnızca geriye uyumluluk için durur; yeni kayıtlarda boş. */
   gizliNesne: text("gizli_nesne").notNull().default(""),
   /** Yeni gizli simge kimliği (icon_id) — bkz. src/lib/gizli-simgeler.ts. Görünen görsel değil, sabit kimlik. */
@@ -200,6 +207,12 @@ export const users = pgTable("users", {
    */
   sector: varchar("sector", { length: 24 }),
   plan: varchar("plan", { length: 20 }).notNull().default("free"),
+  /**
+   * Ücretsiz deneme bitişi (kayıt + 7 gün). plan='pro' olmadan bu tarih geçince
+   * hesap kilitlenir (bkz. src/lib/abonelik.ts + KilitEkrani). NULL = kolon
+   * migration öncesi → kilitleme YAPILMAZ (fail-safe).
+   */
+  trialEndsAt: timestamp("trial_ends_at", { mode: "date" }),
   status: varchar("status", { length: 20 }).notNull().default("active"),
   lockedUntil: timestamp("locked_until", { mode: "date" }),
   failedLoginAttempts: integer("failed_login_attempts").notNull().default(0),

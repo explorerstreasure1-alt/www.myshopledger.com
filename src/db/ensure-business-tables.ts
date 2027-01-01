@@ -27,6 +27,8 @@ import { ensureAuthTables } from "@/lib/auth/ensure-tables";
 const BUSINESS_DDL = `
 -- users.sector: işletme faaliyet alanı (terzi | kuru_temizleme | teknik_servis | ayakkabi)
 alter table users add column if not exists sector varchar(24);
+-- NOT: users.trial_ends_at (abonelik deneme bitişi) AUTH_DDL'de eklenir —
+-- bkz. src/lib/auth/ensure-tables.ts (kayıt INSERT'inden önce garanti edilmeli).
 
 -- ---- Kayıt (gelir/gider) defteri ----
 create table if not exists kayitlar (

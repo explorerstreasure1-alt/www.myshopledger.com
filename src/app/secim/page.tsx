@@ -1,9 +1,11 @@
 import { redirect } from "next/navigation";
 import { getSession } from "@/lib/auth/session";
 import { authDb } from "@/lib/auth/db";
+import { abonelikKilitli } from "@/lib/abonelik";
 import { GlobalBar } from "@/components/GlobalBar";
 import { AnimatedLedgerBg } from "@/components/AnimatedLedgerBg";
 import { SectorPicker } from "@/components/SectorPicker";
+import { PwaInstallBanner } from "@/components/PwaInstallBanner";
 
 export const dynamic = "force-dynamic";
 
@@ -19,6 +21,8 @@ export default async function SecimPage() {
 
   const user = await authDb.getUserById(session.userId).catch(() => null);
   if (!user || user.status !== "active") redirect("/giris?next=/secim");
+  // Abonelik kilidi: deneme bittiyse sektör ekranı yerine kilit ekranı (/app).
+  if (abonelikKilitli(user)) redirect("/app");
   if (user.sector) redirect("/app");
 
   return (
@@ -30,6 +34,7 @@ export default async function SecimPage() {
       <div className="relative">
         <SectorPicker />
       </div>
+      <PwaInstallBanner />
     </div>
   );
 }

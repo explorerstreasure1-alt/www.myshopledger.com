@@ -36,7 +36,7 @@ import type {
   ZiyaretGirdi,
 } from "./types";
 import { AY_DURUMLARI, KATEGORILER, KATEGORI_ESKI, TS_DURUMLARI } from "./types";
-import { addDays, addMonths, num, round2, toISODate } from "./format";
+import { num, round2, toISODate } from "./format";
 import { getDataDir } from "./file-store";
 
 /**
@@ -138,40 +138,23 @@ const HOS_GELDIN =
 /** Süreç başına: hangi kullanıcıların çalışma alanı hazır olduğunun önbelleği. */
 const calisanKullanici = new Set<string>();
 
-/** Yeni kullanıcı için demo defter (mevcut ürün davranışıyla aynı: örnek kayıtlarla açılır). */
-function demoKayitGirdileri(today: string): KayitGirdi[] {
-  const d = (offset: number) => addDays(today, offset);
-  return [
-    { tarih: d(-12), aciklama: "Opening cash alteration", kategori: "Service", gelir: 82, gider: 0, odemeTipi: "Nakit" },
-    { tarih: d(-12), aciklama: "Card alteration", kategori: "Service", gelir: 46.5, gider: 0, odemeTipi: "Kart" },
-    { tarih: d(-11), aciklama: "Fabric store", kategori: "Groceries", gelir: 0, gider: 8.9, odemeTipi: "Nakit" },
-    { tarih: d(-10), aciklama: "Daily alteration", kategori: "Service", gelir: 71, gider: 0, odemeTipi: "Nakit" },
-    { tarih: d(-10), aciklama: "Water bill", kategori: "Water", gelir: 0, gider: 4.2, odemeTipi: "Kart" },
-    { tarih: d(-8), aciklama: "Electricity bill", kategori: "Utilities", gelir: 0, gider: 12.5, odemeTipi: "Kart" },
-    { tarih: d(-7), aciklama: "Weekend alteration", kategori: "Service", gelir: 98, gider: 0, odemeTipi: "Nakit" },
-    { tarih: d(-7), aciklama: "Card alteration", kategori: "Service", gelir: 54, gider: 0, odemeTipi: "Kart" },
-    { tarih: d(-6), aciklama: "Heating bill", kategori: "Heating", gelir: 0, gider: 18.75, odemeTipi: "Kart" },
-    { tarih: d(-5), aciklama: "Shop cleaning supplies", kategori: "Workshop", gelir: 0, gider: 3.4, odemeTipi: "Nakit" },
-    { tarih: d(-4), aciklama: "Daily alteration", kategori: "Service", gelir: 64, gider: 0, odemeTipi: "Nakit" },
-    { tarih: d(-3), aciklama: "Home groceries", kategori: "Home", gelir: 0, gider: 5.6, odemeTipi: "Kart" },
-    { tarih: d(-2), aciklama: "Daily alteration", kategori: "Service", gelir: 73, gider: 0, odemeTipi: "Nakit" },
-    { tarih: d(-2), aciklama: "Card alteration", kategori: "Service", gelir: 39, gider: 0, odemeTipi: "Kart" },
-    { tarih: d(-1), aciklama: "Extra electricity", kategori: "Utilities", gelir: 0, gider: 3.8, odemeTipi: "Nakit" },
-    { tarih: today, aciklama: "Morning cash alteration", kategori: "Service", gelir: 27.5, gider: 0, odemeTipi: "Nakit" },
-    { tarih: today, aciklama: "Afternoon card alteration", kategori: "Service", gelir: 16.8, gider: 0, odemeTipi: "Kart" },
-  ];
-}
-
-function varsayilanAyarlar(today: string): Ayarlar {
+/**
+ * VARSAYILAN AYARLAR — BOŞ BAŞLANGIÇ (talimat §2):
+ * Yeni çalışma alanı tamamen SIFIRDAN açılır: gelir/gider/net/nakit/kart/havale
+ * toplamları, müşteri/sipariş/işlem sayıları 0; kira ve açılış bakiyesi 0.
+ * (Eski davranış: demo defter + kira 1500/açılış 125 tohumu — KALDIRILDI.
+ *  Kullanıcı ilk kaydını kendi yazar; hesap hep kendi oturumuna özeldir.)
+ */
+function varsayilanAyarlar(_today: string): Ayarlar {
   return {
     id: 1,
     isletmeAdi: "My Shop",
-    kiraTutari: 1500,
+    kiraTutari: 0,
     kiraPeriyodu: 6,
-    aylikKiraKarsiligi: 250,
+    aylikKiraKarsiligi: 0,
     paraBirimi: "USD",
-    kiraSonrakiTarih: addMonths(today, 1).slice(0, 8) + "01",
-    acilisBakiyesi: 125,
+    kiraSonrakiTarih: null,
+    acilisBakiyesi: 0,
     aiMotor: "otomatik",
     ollamaModel: "gemma3:4b",
     whatsappAlici: "",
@@ -243,16 +226,113 @@ async function legacyDosyaOku(): Promise<{
   }
 }
 
+/* ================= DEMO HESAP TEMİZLİĞİ (tek seferlik, KATI koşullu) ================= */
+
+/**
+ * Eski demo tohumlamasındaki 17 kaydı tanımlayan 13 açıklama.
+ * Yalnızca aşağıdaki temizlik sorgusu için kullanılır (kod dışına yazılmaz).
+ */
+const DEMO_ACIKLAMALAR = [
+  "Opening cash alteration",
+  "Card alteration",
+  "Fabric store",
+  "Daily alteration",
+  "Water bill",
+  "Electricity bill",
+  "Weekend alteration",
+  "Heating bill",
+  "Shop cleaning supplies",
+  "Home groceries",
+  "Extra electricity",
+  "Morning cash alteration",
+  "Afternoon card alteration",
+] as const;
+
+let demoTemizligiBitti = false;
+let demoTemizlikDeneme = 0;
+const DEMO_TEMIZLIK_MAX_DENEME = 3;
+
+/**
+ * Tek seferlik demo hesap temizliği — "BAŞKASININ GİRDİĞİ GÖRÜR, SIFIRLANMIŞ OLUR".
+ * ================================================================================
+ * Eski sürüm her yeni hesabı 17 örnek (demo) kayıt + kira 1500/açılış 125 ile
+ * tohumluyordu. Bu düzeltme KULLANILMIYOR artık (bkz. ensureWorkspace), ama
+ * tohumlanmış ESKİ hesapların verisi DB'de durur. Bu süpürme onları temizler —
+ * yalnızca ve yalnızca aşağıdklarının TAMAMI sağlanırsa (gerçek iş izi varsa
+ * hesaba ASLA dokunulmaz):
+ *   1) Ayarlar hâlâ demo tohum değerlerinde: "My Shop" + kira 1500 + aylık 250 + açılış 125
+ *   2) Defterde demo açıklmalarından FARKLI tek kayıt bile yok
+ *   3) Kayıt sayısı ≤ 17 (demo tohum sayısı)
+ *   4) Müşteri/ziyaret YOK ve sohbet ≤ 1 mesaj (karşılama)
+ * Uyan hesaplarda: demo kayıtlar silinir + ayarlar sıfırlanır → taze kayıtla
+ * BİREBİR aynı durum (boş defter). İdempotent: temizlenince koşul bir daha
+ * tutmaz; süreç/instance başına bir kez çalışır; hata uygulamayı ASLA engellemez.
+ */
+async function demoHesaplariniTemizle(): Promise<void> {
+  if (demoTemizligiBitti || demoTemizlikDeneme >= DEMO_TEMIZLIK_MAX_DENEME) return;
+  demoTemizlikDeneme += 1;
+  const d = db!;
+  try {
+    const liste = DEMO_ACIKLAMALAR.map((a) => `'${a}'`).join(", ");
+    const adayRes = await d.execute(sql`
+      select ka.user_id
+      from kullanici_ayarlar ka
+      where ka.isletme_adi = 'My Shop'
+        and ka.kira_tutari = 1500
+        and ka.aylik_kira_karsiligi = 250
+        and ka.acilis_bakiyesi = 125
+        and not exists (
+          select 1 from kayitlar k
+          where k.user_id = ka.user_id
+            and k.aciklama not in (${sql.raw(liste)})
+        )
+        and (select count(*) from kayitlar k2 where k2.user_id = ka.user_id) <= 17
+        and not exists (select 1 from musteriler m where m.user_id = ka.user_id)
+        and not exists (select 1 from ziyaretler z where z.user_id = ka.user_id)
+        and (select count(*) from sohbet_mesajlari s where s.user_id = ka.user_id) <= 1
+    `);
+    const rows = (adayRes as unknown as { rows: Array<Record<string, unknown>> }).rows ?? [];
+    for (const r of rows) {
+      const uid = String(r.user_id ?? "");
+      if (!uid) continue;
+      await d.transaction(async (tx) => {
+        await tx.delete(kayitlar).where(eq(kayitlar.userId, uid));
+        await tx
+          .update(kullaniciAyarlar)
+          .set({
+            kiraTutari: "0.00",
+            aylikKiraKarsiligi: "0.00",
+            acilisBakiyesi: "0.00",
+            kiraSonrakiTarih: null,
+            guncellemeZamani: new Date(),
+          })
+          .where(eq(kullaniciAyarlar.userId, uid));
+      });
+      console.log(`[user-data] Dokunulmamış demo hesap temizlendi (defter boşaldı, ayarlar sıfırlandı): ${uid}`);
+    }
+    demoTemizligiBitti = true;
+  } catch (err) {
+    // Temizlik başarısız olsa bile uygulama çalışmaya devam eder; sonraki
+    // süreçte yeniden denenir (bayrak yalnızca başarıda kapanır).
+    console.warn("[user-data] Demo temizliği atlandı:", (err as Error)?.message);
+  }
+}
+
 /**
  * Kullanıcının çalışma alanını hazırlar (idempotent):
  *  1. Ayar satırı varsa → hazır.
  *  2. Yoksa ve DB'de HİÇBİR kullanıcıya ait iş verisi yoksa (ilk kurulum) →
  *     eski masaüstü dosya verisi varsa BİR KEZ bu hesaba taşınır (geriye dönük
  *     geçiş: mevcut veriler kaybolmaz, rastgele kullanıcıya atanmaz).
- *  3. Aksi halde → demo defterle yeni çalışma alanı ekilir.
+ *  3. Aksi halde → TAMAMEN BOŞ yeni çalışma alanı ekilir (demo kayıt YOK,
+ *     kira/açılış bakiyesi 0 — herkes işlemini sıfırdan, kendi oturumunda yürütür).
+ * Ayrıca süreç başına bir kez: dokunulmamış eski demo hesapları temizlenir
+ * (bkz. demoHesaplariniTemizle — katı koşullu, gerçek işi olan hesaba dokunmaz).
  */
 async function ensureWorkspace(userId: string): Promise<void> {
   if (calisanKullanici.has(userId)) return;
+  // Süreç başına bir kez: eski tohumlanmış (dokunulmamış) demo hesapları boşalt.
+  await demoHesaplariniTemizle();
   const d = db!;
 
   const benim = await d
@@ -348,26 +428,18 @@ async function ensureWorkspace(userId: string): Promise<void> {
     }
   }
 
-  // Yeni çalışma alanı: demo defter + ayarlar + karşılama mesajı
+  // Yeni çalışma alanı: TAMAMEN BOŞ açılır (talimat §2 + kullanıcı talebi):
+  //  - HİÇBİR demo/örnek kayıt yazılmaz (defter boş gelir; herkes kendi
+  //    işlemini kendi oturumunda sıfırdan yürütür).
+  //  - Ayarlar sıfırdan (kira 0, açılış bakiyesi 0 — bkz. varsayilanAyarlar).
+  //  - Yalnızca asistanın karşılama mesajı eklenir (iş verisi DEĞİLDİR;
+  //    sohbet paneli boş açılırsa kullanıcı ne yapacağını bilemez).
   const today = toISODate();
   await d.transaction(async (tx) => {
     await tx
       .insert(kullaniciAyarlar)
       .values(ayarlarSatiri(userId, varsayilanAyarlar(today)))
       .onConflictDoNothing();
-    const rows = demoKayitGirdileri(today).map((k) => ({
-      id: crypto.randomUUID(),
-      userId,
-      tarih: k.tarih,
-      aciklama: k.aciklama,
-      kategori: k.kategori,
-      gelir: k.gelir.toFixed(2),
-      gider: k.gider.toFixed(2),
-      odemeTipi: k.odemeTipi,
-      kasaEtkisi: round2(k.gelir - k.gider).toFixed(2),
-      olusturmaZamani: new Date(),
-    }));
-    await tx.insert(kayitlar).values(rows);
     await tx.insert(sohbetMesajlari).values({
       id: crypto.randomUUID(),
       userId,

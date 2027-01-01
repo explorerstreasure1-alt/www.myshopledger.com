@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, memo } from "react";
 import type { Ayarlar, Kayit, KayitGirdi, Kategori } from "@/lib/types";
 import { KATEGORILER } from "@/lib/types";
 import { useT, catLabel } from "@/lib/i18n";
@@ -23,7 +23,7 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
   const { t, intl, currency, locale } = useT();
   const fm = (v: number, sym = true): string => formatMoneyLocale(v, intl, currency, sym);
   const fms = (v: number): string => formatMoneySignedLocale(v, intl, currency);
-  const fd = (iso: string): string => formatDate(iso, intl);
+  const fd = useCallback((iso: string): string => formatDate(iso, intl), [intl]);
   const today = toISODate();
   const prefix = `${year}-${String(month).padStart(2, "0")}`;
   const rows = useMemo(
@@ -79,7 +79,7 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
       map.set(r.tarih, list);
     }
     return [...map.entries()];
-  }, [rows]);
+  }, [süzülmüş]);
 
   async function addRow() {
     if (!draft.aciklama.trim() || (!draft.gelir && !draft.gider)) return;
@@ -135,7 +135,7 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
         </div>
 
         <div className="mt-2 flex min-w-0 items-center gap-1.5">
-          <span className="text-slate-500"><I name="search" size={15} /></span>
+          <span className="text-slate-500"><I name="search" size={16} /></span>
           <input
             value={arama}
             onChange={(e) => setArama(e.target.value)}
@@ -148,7 +148,7 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
               className="grid shrink-0 place-items-center rounded-lg px-2 py-1 text-xs text-slate-500 hover:bg-white/40"
               title={t("close")}
             >
-              <I name="close" size={13} />
+              <I name="close" size={14} />
             </button>
           ) : null}
         </div>
@@ -158,26 +158,34 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
           </p>
         ) : null}
 
-        <div className="hidden gap-1 px-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500 xl:grid xl:grid-cols-[148px_1fr_118px_100px_100px_110px_110px_52px]">
-          <span>{t("date")}</span>
-          <span>{t("description")}</span>
-          <span>{t("category")}</span>
-          <span className="text-right">{t("income")}</span>
-          <span className="text-right">{t("expense")}</span>
-          <span>{t("payment")}</span>
-          <span className="text-right">{t("net")}</span>
-          <span />
-        </div>
+        {/* NET sütunu kök düzeltme:
+            · Kapsayıcı overflow-x-auto + min-w tabanı → sütunlar dar ekranda EZİLMEZ,
+              yerine yatay kaydırma devreye girer.
+            · NET hücresi = tutar metni (tabular-nums whitespace-nowrap text-right) +
+              kalem/çöp ikonları (inline-flex items-center gap-1.5 shrink-0) AYNI hücrede
+              yan yana; absolute / negatif margin / right-* YOK → ikon tutarın üstüne binmez. */}
+        <div className="overflow-x-auto scroll-thin">
+          <div className="xl:min-w-[680px]">
+            <div className="hidden gap-1 px-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500 xl:grid xl:grid-cols-[136px_minmax(120px,1fr)_108px_108px_108px_96px_232px]">
+              <span>{t("date")}</span>
+              <span>{t("description")}</span>
+              <span>{t("category")}</span>
+              <span className="text-right">{t("income")}</span>
+              <span className="text-right">{t("expense")}</span>
+              <span>{t("payment")}</span>
+              <span className="text-right">{t("net")}</span>
+            </div>
 
-        <div className="mt-1 max-h-[58dvh] space-y-3 overflow-y-auto scroll-thin pr-1">
+            <div className="mt-1 max-h-[58dvh] space-y-3 overflow-y-auto scroll-thin pr-1">
           {gunluk.map(([tarih, list]) => {
             const gelir = list.reduce((s, k) => s + k.gelir, 0);
             const gider = list.reduce((s, k) => s + k.gider, 0);
             return (
               <section key={tarih}>
-                <div className="flex items-center justify-between px-1">
-                  <p className="font-hand text-xl text-blue-900">{fd(tarih)}</p>
-                  <p className="text-[11px] tabular-nums text-slate-600">
+                <div className="flex items-center justify-between gap-2 px-1">
+                  <p className="shrink-0 font-hand text-xl text-blue-900">{fd(tarih)}</p>
+                  {/* Günlük özet: uzun tutarlarda taşma/binme olmasın — sarar, sağa hizalı */}
+                  <p className="min-w-0 break-words text-right text-[11px] tabular-nums text-slate-600">
                     +{fm(gelir, false)} / −{fm(gider, false)} · net {fm(gelir - gider)}
                   </p>
                 </div>
@@ -200,12 +208,13 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
                   ) : (
                     <article
                       key={k.id}
-                      className="notebook-row grid grid-cols-1 items-center gap-x-2 gap-y-1 border-b border-transparent px-1 py-2.5 sm:py-1 text-sm min-[480px]:grid-cols-2 xl:grid-cols-[148px_minmax(0,1fr)_118px_100px_100px_110px_110px_52px]"
+                      className="notebook-row grid grid-cols-1 items-center gap-x-2 gap-y-1 border-b border-transparent px-1 py-2.5 sm:py-1 text-sm min-[480px]:grid-cols-2 xl:grid-cols-[136px_minmax(120px,1fr)_108px_108px_108px_96px_232px]"
                     >
-                      <span className="flex items-center justify-between gap-2 font-book text-[13px] text-slate-600 min-[480px]:col-span-2 min-[480px]:block xl:col-span-1 xl:block">
-                        <span>{fd(k.tarih)}</span>
-                        {/* Mobilde para satırı tek satırda, etiketli */}
-                        <span className="flex items-center gap-2 tabular-nums min-[480px]:hidden">
+                      <span className="flex flex-wrap items-center justify-between gap-x-2 font-book text-[13px] text-slate-600 min-[480px]:col-span-2 min-[480px]:block xl:col-span-1 xl:block">
+                        <span className="shrink-0">{fd(k.tarih)}</span>
+                        {/* Mobilde para satırı: uzun tutarlarda çakışma olmasın —
+                            sarar (flex-wrap), sağa hizalanır, tarih asla ezilmez. */}
+                        <span className="flex min-w-0 flex-wrap items-center justify-end gap-2 tabular-nums text-end min-[480px]:hidden">
                           {k.gelir ? <span className="font-semibold text-emerald-800">+{fm(k.gelir, false)}</span> : null}
                           {k.gider ? <span className="font-semibold text-rose-800">−{fm(k.gider, false)}</span> : null}
                         </span>
@@ -224,8 +233,8 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
                           />
                         </span>
                       </span>
-                      <span className="hidden text-right tabular-nums text-emerald-800 min-[480px]:block">{k.gelir ? fm(k.gelir, false) : ""}</span>
-                      <span className="hidden text-right tabular-nums text-rose-800 min-[480px]:block">{k.gider ? fm(k.gider, false) : ""}</span>
+                      <span className="hidden min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-right tabular-nums text-emerald-800 min-[480px]:block" title={k.gelir ? fm(k.gelir, false) : undefined}>{k.gelir ? fm(k.gelir, false) : ""}</span>
+                      <span className="hidden min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-right tabular-nums text-rose-800 min-[480px]:block" title={k.gider ? fm(k.gider, false) : undefined}>{k.gider ? fm(k.gider, false) : ""}</span>
                       <span className="hidden min-w-0 min-[480px]:block">
                         <span
                           className={`chip inline-flex max-w-full items-center gap-1 truncate whitespace-nowrap rounded-full px-2 py-0.5 text-[11px] ${k.odemeTipi === "Nakit" ? "active-nakit" : k.odemeTipi === "Havale" ? "active-havale" : "active-kart"}`}
@@ -238,34 +247,46 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
                           />
                         </span>
                       </span>
-                      <span className="hidden text-right tabular-nums text-[var(--ink-soft)] min-[480px]:block">{fms(k.kasaEtkisi)}</span>
-                      <span className="flex justify-end gap-1">
-                        <button
-                          className="dokunma grid min-w-11 place-items-center rounded-lg text-xs hover:bg-white/40"
-                          onClick={() => {
-                            setEditing(k.id);
-                            setEditDraft({
-                              tarih: k.tarih,
-                              aciklama: k.aciklama,
-                              kategori: k.kategori,
-                              gelir: k.gelir,
-                              gider: k.gider,
-                              odemeTipi: k.odemeTipi,
-                            });
-                          }}
-                          title={t("edit")}
-                          aria-label={`${t("edit")} — ${k.aciklama}`}
+                      {/* NET + İŞLEMLER — TEK hücre, iki BAĞIMSIZ alan (kök düzeltme):
+                          sol: tutar metni (flex-1, tabular-nums, sağa hizalı, taşarsa ellipsis+title);
+                          sağ: kalem + çöp ikonları (inline-flex items-center gap-1.5 shrink-0).
+                          İkonlar asla tutarın üzerine binmez; absolute/negatif margin/right-* YOK.
+                          İki ikon da 44px dokunma hedefi (dokunma + min-w-11). */}
+                      <span className="flex min-w-0 items-center justify-end gap-1.5 min-[480px]:col-span-2 xl:col-span-1">
+                        <span
+                          className="hidden min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-right tabular-nums text-[var(--ink-soft)] min-[480px]:block"
+                          title={fms(k.kasaEtkisi)}
                         >
-                          <I name="edit" size={16} />
-                        </button>
-                        <button
-                          className="dokunma grid min-w-11 place-items-center rounded-lg text-xs hover:bg-white/40"
-                          onClick={() => setConfirmId(k.id)}
-                          title={t("delete")}
-                          aria-label={`${t("delete")} — ${k.aciklama}`}
-                        >
-                          <I name="delete" size={16} />
-                        </button>
+                          {fms(k.kasaEtkisi)}
+                        </span>
+                        <span className="inline-flex shrink-0 items-center gap-1.5">
+                          <button
+                            className="dokunma grid min-w-11 place-items-center rounded-lg text-xs hover:bg-white/40"
+                            onClick={() => {
+                              setEditing(k.id);
+                              setEditDraft({
+                                tarih: k.tarih,
+                                aciklama: k.aciklama,
+                                kategori: k.kategori,
+                                gelir: k.gelir,
+                                gider: k.gider,
+                                odemeTipi: k.odemeTipi,
+                              });
+                            }}
+                            title={t("edit")}
+                            aria-label={`${t("edit")} — ${k.aciklama}`}
+                          >
+                            <I name="edit" size={16} />
+                          </button>
+                          <button
+                            className="dokunma grid min-w-11 place-items-center rounded-lg text-xs hover:bg-white/40"
+                            onClick={() => setConfirmId(k.id)}
+                            title={t("delete")}
+                            aria-label={`${t("delete")} — ${k.aciklama}`}
+                          >
+                            <I name="delete" size={16} />
+                          </button>
+                        </span>
                       </span>
                     </article>
                   ),
@@ -281,19 +302,23 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
           ) : süzülmüş.length === 0 ? (
             <p className="font-hand py-10 text-center text-2xl text-slate-500">{t("nb_noSearch")}</p>
           ) : null}
-        </div>
+            </div>
 
-        <div className="mt-3 rounded-2xl bg-white/35 p-2 ring-1 ring-slate-900/10">
-          <p className="px-1 pb-1 text-[10px] uppercase tracking-wider text-slate-500">
-            {t("nb_newRow")} ({fd(today)})
-          </p>
-          <RowEditor
-            value={draft}
-            onChange={setDraft}
-            onSave={addRow}
-            saving={pending}
-            saveLabel={pending ? "…" : t("add")}
-          />
+            {/* Yeni satır editörü de AYNI yatay kaydırma kapsayıcısında:
+                başlık/satır/editör sütunları birlikte kayar, hizaları bozulmaz. */}
+            <div className="mt-3 rounded-2xl bg-white/35 p-2 ring-1 ring-slate-900/10">
+              <p className="px-1 pb-1 text-[10px] uppercase tracking-wider text-slate-500">
+                {t("nb_newRow")} ({fd(today)})
+              </p>
+              <RowEditor
+                value={draft}
+                onChange={setDraft}
+                onSave={addRow}
+                saving={pending}
+                saveLabel={pending ? "…" : t("add")}
+              />
+            </div>
+          </div>
         </div>
       </div>
 
@@ -328,7 +353,7 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
  * type="number" tarafından sessizce reddedilir, üstelik Number() onları NaN yapar.
  * Alan metni kendi alfabesiyle tutar, değer parseSayi ile çözülür.
  */
-function MoneyInput({
+const MoneyInput = memo(function MoneyInput({
   value,
   onChange,
   placeholder,
@@ -364,9 +389,13 @@ function MoneyInput({
       dir="ltr"
     />
   );
-}
+});
 
-function RowEditor({
+/**
+ * Satır editörü — DEFTER'DE ve "geriye dönük ekle" modalında (GeriEkleFab) ORTAK kullanılır.
+ * Tek editör şablonu: alanlar, çok dilli MoneyInput ve ödeme chip'leri her yerde aynı.
+ */
+export const RowEditor = memo(function RowEditor({
   value,
   onChange,
   onSave,
@@ -385,7 +414,7 @@ function RowEditor({
   const saveText = saveLabel ?? t("nb_save");
   const fmsLocal = (v: number) => formatMoneySignedLocale(v, intl, currency);
   return (
-    <div className="grid grid-cols-1 items-center gap-x-2 gap-y-1 min-[480px]:grid-cols-2 xl:grid-cols-[148px_minmax(0,1fr)_118px_100px_100px_110px_110px_auto]">
+    <div className="grid grid-cols-1 items-center gap-x-2 gap-y-1 min-[480px]:grid-cols-2 xl:grid-cols-[136px_minmax(120px,1fr)_108px_108px_108px_96px_minmax(232px,auto)]">
       <input
         type="date"
         value={value.tarih}
@@ -445,28 +474,33 @@ function RowEditor({
           onClick={() => onChange({ ...value, odemeTipi: "Havale" })}
         />
       </div>
-      <span className="hidden min-w-0 overflow-hidden text-ellipsis text-right text-xs tabular-nums text-slate-500 xl:block">
-        {fmsLocal((value.gelir || 0) - (value.gider || 0))}
-      </span>
-      <div className="flex shrink-0 gap-1">
-        <button
-          disabled={saving}
-          onClick={() => void onSave()}
-          className="rounded-lg bg-[var(--ink)] px-3 py-2 text-xs text-white sm:px-2 sm:py-1 sm:text-[11px]"
-        >
-          {saveText}
-        </button>
-        {onCancel ? (
-          <button onClick={onCancel} className="rounded-lg px-3 py-2 text-xs sm:px-2 sm:py-1 sm:text-[11px]">
-            {t("nb_cancel")}
+      {/* NET önizleme + Kaydet/Vazgeç — tek hücrede yan yana (görsel satırla aynı şablon):
+          tutar solda (ellipsis'li), düğmeler sağda shrink-0 — asla üst üste binmez.
+          Düğmeler mobilde 44px dokunma hedefli. */}
+      <span className="flex min-w-0 items-center justify-end gap-1.5 min-[480px]:col-span-2 xl:col-span-1">
+        <span className="hidden min-w-0 flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-right text-xs tabular-nums text-slate-500 xl:block">
+          {fmsLocal((value.gelir || 0) - (value.gider || 0))}
+        </span>
+        <span className="inline-flex shrink-0 items-center gap-1.5">
+          <button
+            disabled={saving}
+            onClick={() => void onSave()}
+            className="min-h-11 shrink-0 rounded-lg bg-[var(--ink)] px-3 py-2 text-xs text-white sm:min-h-0 sm:px-2 sm:py-1 sm:text-[11px]"
+          >
+            {saveText}
           </button>
-        ) : null}
-      </div>
+          {onCancel ? (
+            <button onClick={onCancel} className="min-h-11 shrink-0 rounded-lg px-3 py-2 text-xs sm:min-h-0 sm:px-2 sm:py-1 sm:text-[11px]">
+              {t("nb_cancel")}
+            </button>
+          ) : null}
+        </span>
+      </span>
     </div>
   );
-}
+});
 
-function PayChip({
+const PayChip = memo(function PayChip({
   active,
   icon,
   title,
@@ -483,16 +517,16 @@ function PayChip({
       title={title}
       aria-label={title}
       onClick={onClick}
-      className={`chip inline-flex min-h-10 max-w-full shrink-0 items-center gap-1 truncate whitespace-nowrap rounded-full px-3 text-xs sm:min-h-0 sm:px-1.5 sm:py-0.5 ${active ? (icon === "cash" ? "active-nakit" : icon === "transfer" ? "active-havale" : "active-kart") : ""}`}
+      className={`chip inline-flex min-h-11 max-w-full shrink-0 items-center justify-center gap-1 truncate whitespace-nowrap rounded-full px-3.5 text-xs sm:min-h-0 sm:px-1.5 sm:py-0.5 ${active ? (icon === "cash" ? "active-nakit" : icon === "transfer" ? "active-havale" : "active-kart") : ""}`}
     >
       <I
         name={icon}
-        size={15}
+        size={14}
         className={icon === "cash" ? "text-blue-700" : icon === "transfer" ? "text-green-700" : "text-slate-600"}
       />
     </button>
   );
-}
+});
 
 export function TotalsStrip({
   kayitlar,
@@ -518,8 +552,11 @@ export function TotalsStrip({
   const { t, intl, currency } = useT();
   const fm = (v: number) => formatMoneyLocale(v, intl, currency);
 
+  /* Kart yerleşimi: mobil 2 sütun (dengeli, eşit genişlik) → tablet (md, 768-1023)
+     3 sütun × 2 satır → masaüstü (lg, 1024-1279) 3 sütun → xl (1280+) 6'lı sıra.
+     Tüm kartlar eşit yükseklikte (grid stretch + min-h), içeriğe göre genişler. */
   return (
-    <div className="grid grid-cols-2 gap-2 md:grid-cols-6">
+    <div className="totals-strip-grid grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6">
       <TotalCard icon="cash" label={t("total_cash")} value={fm(nakit)} />
       <TotalCard icon="card" label={t("total_card")} value={fm(kart)} />
       <TotalCard icon="transfer" label={t("total_transfer")} value={fm(havale)} />
@@ -530,17 +567,21 @@ export function TotalsStrip({
   );
 }
 
-function TotalCard({ icon, label, value, hint }: { icon: IconName; label: string; value: string; hint?: string }) {
+const TotalCard = memo(function TotalCard({ icon, label, value, hint }: { icon: IconName; label: string; value: string; hint?: string }) {
+  /* Kart standardı: eşit genişlik/yükseklik (grid stretch), başlık truncate (kesilmez,
+     ellipsis'lenir), tutar 14px mobil / 16px md+ (masaüstü değişmez) + tabular-nums
+     (rakamlar hizalı), break-words ile asla taşmaz. İkonlar standart 13px.
+     min-h-[84px] ile mobilde eşit yükseklik garanti; flex-col ile içerik dikey ortalanır. */
   return (
-    <div className="rounded-2xl bg-[var(--paper)]/90 px-3 py-2 shadow-sm ring-1 ring-slate-950/10 min-w-0 overflow-hidden">
+    <div className="rounded-2xl bg-[var(--paper)]/90 px-3 py-2.5 shadow-sm ring-1 ring-slate-950/10 min-w-0 overflow-hidden min-h-[84px] flex flex-col justify-between">
       <p className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-slate-500">
-        <I name={icon} size={13} />
-        <span className="truncate">{label}</span>
+        <I name={icon} size={13} className="shrink-0" />
+        <span className="min-w-0 truncate">{label}</span>
       </p>
-      <p className="font-semibold tabular-nums text-[var(--ink)] break-words">{value}</p>
-      {hint ? <p className="text-[10px] text-slate-500">{hint}</p> : null}
+      <p className="text-sm font-semibold tabular-nums leading-snug text-[var(--ink)] break-words md:text-base">{value}</p>
+      {hint ? <p className="text-[10px] text-slate-500 truncate">{hint}</p> : null}
     </div>
   );
-}
+});
 
 

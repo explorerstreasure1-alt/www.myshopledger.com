@@ -12,6 +12,8 @@
     "test:auth-e2e": "node scripts/test-auth-e2e.mjs",
     "test:pin-eszamanlilik": "node scripts/test-pin-eszamanlilik.mjs",
     "test:polar-webhook": "node scripts/test-polar-webhook.mjs",
+    "test:abonelik": "node scripts/test-abonelik.mjs",
+    "test:telefon": "node scripts/test-telefon.mjs",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

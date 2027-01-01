@@ -1,8 +1,12 @@
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { LedgerApp } from "@/components/LedgerApp";
+import { KilitEkrani } from "@/components/KilitEkrani";
 import { getSession } from "@/lib/auth/session";
 import { authDb } from "@/lib/auth/db";
 import { createScopedDb } from "@/lib/user-data";
+import { abonelikKilitli, trialGunKalan } from "@/lib/abonelik";
+import { sunucuDili, sunucuT } from "@/lib/dil-sunucu";
 import { hasDatabase } from "@/db";
 
 export const dynamic = "force-dynamic";
@@ -23,16 +27,15 @@ export default async function AppPage() {
   const session = await getSession();
   if (!session) redirect("/giris?next=/app");
 
+  // Sistem metinleri ziyaretçinin dilinde (PHASE 4): accept-language → dict
+  const sunucuDil = sunucuDili(await headers());
+
   if (!hasDatabase) {
     return (
       <div className="grid min-h-dvh place-items-center bg-gradient-to-b from-slate-50 to-slate-100 p-6">
         <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-xl">
-          <h1 className="text-xl font-extrabold text-slate-900">Veritabanı gerekli</h1>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">
-            Çok kullanıcılı çalışma için PostgreSQL bağlantısı zorunludur. Sunucu yöneticisi
-            <code className="mx-1 rounded bg-slate-100 px-1.5 py-0.5 text-xs">DATABASE_URL</code>
-            ortam değişkenini yapılandırmalıdır.
-          </p>
+          <h1 className="text-xl font-extrabold text-slate-900">{sunucuT(sunucuDil, "hata_db_gerekli_t")}</h1>
+          <p className="mt-2 text-sm leading-relaxed text-slate-600">{sunucuT(sunucuDil, "hata_db_gerekli_b")}</p>
         </div>
       </div>
     );
@@ -47,6 +50,18 @@ export default async function AppPage() {
   }
   if (!user || user.status !== "active") redirect("/giris?next=/app");
 
+  // Abonelik kilidi: ücretsiz deneme bitti ve plan pro değilse → kilit ekranı.
+  // (Ödeme akışı açık kalır: KilitEkrani Polar'a götürür; /hesabim kilitliyken de erişilebilir.)
+  if (abonelikKilitli(user)) {
+    return (
+      <KilitEkrani
+        trialLeft={trialGunKalan(user)}
+        email={user.email}
+        businessName={[user.ad, user.soyad].filter(Boolean).join(" ").trim() || "My Shop"}
+      />
+    );
+  }
+
   // Sektör seçimi tamamlanmamışsa önce sektör ekranı (TEST: yeni kullanıcı akışı)
   if (!user.sector) redirect("/secim");
 
@@ -59,23 +74,24 @@ export default async function AppPage() {
     return (
       <div className="grid min-h-dvh place-items-center bg-gradient-to-b from-slate-50 to-slate-100 p-6">
         <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 text-center shadow-xl">
-          <h1 className="text-xl font-extrabold text-slate-900">Veriler yüklenemedi</h1>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">
-            Veritabanına şu an ulaşılamıyor. Lütfen biraz sonra sayfayı yenileyin; sorun sürerse
-            veritabanı bağlantısını kontrol edin.
-          </p>
+          <h1 className="text-xl font-extrabold text-slate-900">{sunucuT(sunucuDil, "hata_veri_t")}</h1>
+          <p className="mt-2 text-sm leading-relaxed text-slate-600">{sunucuT(sunucuDil, "hata_veri_b")}</p>
           <a href="/cikis" className="mt-4 inline-block min-h-11 rounded-xl bg-slate-900 px-4 py-2.5 text-sm font-semibold text-white">
-            Çıkış yap
+            {sunucuT(sunucuDil, "menu_cikis")}
           </a>
         </div>
       </div>
     );
   }
 
+  // Deneme sayacı gerçek veriyle iletilir: ProBanner son günlerde çıkar (gun <= 4),
+  // Ayarlar > Abonelik bölümü denemenin ilk günlerinde gizlenir (satış kokmasın).
+  const gun = trialGunKalan(user);
   return (
     <LedgerApp
       initial={initial}
-      sub={{ plan: user.plan, gun: 0, email: user.email }}
+      sub={{ plan: user.plan, gun, email: user.email }}
+      trial={user.plan === "pro" ? undefined : { gun, email: user.email }}
       sector={user.sector}
     />
   );

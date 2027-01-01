@@ -5,6 +5,7 @@ import { authUnavailable, originAllowed, clientIp } from "@/lib/auth/guard";
 import { isAdmin } from "@/lib/auth/admin";
 import { normalizeEmail } from "@/lib/auth/normalize";
 import { GIZLI_SIMGE_IDLERI } from "@/lib/gizli-simgeler";
+import { normalizeTelefonE164 } from "@/lib/telefon";
 
 export const dynamic = "force-dynamic";
 
@@ -56,6 +57,16 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "invalid_email" }, { status: 400 });
     }
 
+    // ---- TELEFON: E.164 normalize + doğrula (PHASE 5/12) ----
+    // Uluslararası formatlar desteklenir ("+49...", "+1..."); yerel TR formatları
+    // ("0552...", "(552)...") ülke seçimine/ağ varsayılanına göre çözülür.
+    // Çözülemeyen numara REDDEDİLİR — boş/bozuk numara ile hesap açılmaz.
+    const telefonUlke = String(body.telefonUlke ?? "").trim().toUpperCase();
+    const telefonE164 = normalizeTelefonE164(telefon, telefonUlke || "TR");
+    if (!telefonE164) {
+      return NextResponse.json({ error: "invalid_phone" }, { status: 400 });
+    }
+
     const ip = clientIp(req);
 
     // ---- Rate limit: e-posta başına + IP başına (60 dakikada sınırlı) ----
@@ -76,12 +87,29 @@ export async function POST(req: Request) {
     const sonuc = await authDb.createUserWithPin({
       ad: String(ad).trim().slice(0, 100),
       soyad: String(soyad).trim().slice(0, 100),
-      telefon: String(telefon).trim().slice(0, 30),
+      // Telefon E.164 olarak YAZILIR (standardizasyon — PHASE 5 §4): gösterim
+      // dahil tüm yerler aynı biçimli numarayı görür, biçim tutarsızlığından
+      // kaynaklı mükerrer hesap imkânsızlaşır.
+      telefon: telefonE164,
+      telefonE164,
       email: emailTrim,
       passwordHash,
       gizliIconId: String(gizliIconId),
       role: isAdmin(emailTrim) ? "admin" : "user",
     });
+
+    // TELEFON çakışması (aynı numara başka hesapta): e-posta çakışmasıyla
+    // AYNI genel şablon — hesap varlığı hangi alandan olduğu sızmaz; arayüz
+    // kullanıcıyı giriş/kurtarma akışına yönlendirir (PHASE 12 §3 adım 7-8).
+    if ("phoneExists" in sonuc) {
+      await authDb.writeAuditLog(
+        null,
+        "register_blocked_existing_phone",
+        "Yeniden kayıt denemesi: telefon numarası başka bir hesapta kayıtlı (numara ifşa edilmez)",
+        ip
+      ).catch(() => undefined);
+      return NextResponse.json({ ok: true, recoveryPin: null }, { status: 200 });
+    }
 
     if ("emailExists" in sonuc) {
       // Varlık ifşa EDİLMEZ (yanıt yeni hesapla aynı şablonda) — ama yönetici bu

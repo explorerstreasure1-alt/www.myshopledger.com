@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, memo } from "react";
 import type { Ayarlar, RaporOzet } from "@/lib/types";
 import { formatMoneyLocale, formatDate, formatDateLong, parseSayi, sayiVeyaSifir } from "@/lib/format";
 import { gonderRapor, raporCanvas, raporJpgIndir, type GonderFormati } from "@/lib/rapor-gorsel";
@@ -268,7 +268,7 @@ export function ReportModal({
                 </p>
               </div>
             </div>
-            <div className="stamp shrink-0 px-3 py-1 text-xs font-bold">{damga ?? (singleDate ? "GÜN SONU" : "Z RAPORU")}</div>
+            <div className="stamp shrink-0 px-3 py-1 text-xs font-bold">{damga ?? (singleDate ? t("stamp_gun") : t("stamp_z"))}</div>
           </div>
 
           {rapor ? (
@@ -383,7 +383,7 @@ export function ReportModal({
   );
 }
 
-function GrafikCubuklari({ rapor }: { rapor: RaporOzet }) {
+const GrafikCubuklari = memo(function GrafikCubuklari({ rapor }: { rapor: RaporOzet }) {
   const { t, intl, currency, locale } = useT();
   const fm = (v: number, sym = true) => formatMoneyLocale(v, intl, currency, sym);
   const fd = (iso: string) => formatDate(iso, intl);
@@ -436,9 +436,9 @@ function GrafikCubuklari({ rapor }: { rapor: RaporOzet }) {
       </div>
     </div>
   );
-}
+});
 
-function Stat({
+const Stat = memo(function Stat({
   label,
   value,
   accent,
@@ -457,7 +457,7 @@ function Stat({
       </p>
     </div>
   );
-}
+});
 
 type SettingsProps = {
   open: boolean;
@@ -718,7 +718,7 @@ function HafizaBolumu({
             </button>
           </div>
           <div className="mt-3 rounded-xl border border-rose-500/40 p-3">
-            <p className="inline-flex items-center gap-1.5 text-xs text-rose-200"><I name="warn" size={13} /> {t("mem_danger")}</p>
+            <p className="inline-flex items-center gap-1.5 text-xs text-rose-200"><I name="warn" size={14} /> {t("mem_danger")}</p>
             {sifirlaKurulu ? (
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <button

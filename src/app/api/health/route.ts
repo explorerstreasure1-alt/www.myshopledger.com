@@ -2,6 +2,8 @@ import { db, hasDatabase } from "@/db";
 import { sql } from "drizzle-orm";
 import { hafizaDurumu } from "@/lib/file-store";
 import { authConfigured } from "@/lib/auth/guard";
+import { getSession } from "@/lib/auth/session";
+import { isAdmin } from "@/lib/auth/admin";
 import { polarConfigured, polarDefaultPlan } from "@/lib/polar";
 import { businessTablesDurum, ensureBusinessTables } from "@/db/ensure-business-tables";
 
@@ -18,10 +20,19 @@ export async function GET(request: Request) {
     }
   }
 
-  // TEŞHİS (?diag=1): iş tabloları katmanı canlı prob edilir. Varsayılan çıktıda
-  // HATA DETAYI YAYINLANMAZ (şema sızıntısı olmasın); yalnızca ?diag=1 ile döner.
+  // GÜVENLİK KAPISI: yapılandırma detayları (auth/polar/groq/ollama/hafiza) yalnızca
+  // OTURUMLU kullanıcılara döner. Production'da (DB VAR) anonim isteklere YALNIZCA
+  // temel durum { ok, db, mod } döner — entegrasyon varlığı sızmaz. Yerel/masaüstü
+  // modda (DB YOK) çok kiracilik yoktur: tam çıktı herkese açık kalır (eski davranış).
+  const oturumlu = hasDatabase ? await getSession().catch(() => null) : { userId: "", role: "admin" as const, email: "", sessionId: "", token: "" };
+  const detayIzni = !hasDatabase || Boolean(oturumlu);
+
+  // TEŞHİS (?diag=1): iş tabloları katmanı canlı prob edilir. Yalnızca YÖNETİCİYE
+  // döner (şema/hata detayı sızıntısını engeller); normal çıktıda da yok.
+  // Yerel/masaüstü modda (DB yok) auth yoktur → teşhis herkese açık kalır.
   let business: { ok: boolean; durum?: string; hata?: unknown } = { ok: false };
-  const diag = new URL(request.url).searchParams.get("diag") === "1";
+  const adminMi = !hasDatabase || (Boolean(oturumlu) && oturumlu!.role === "admin" && isAdmin(oturumlu!.email));
+  const diag = adminMi && new URL(request.url).searchParams.get("diag") === "1";
   if (diag && hasDatabase && db) {
     try {
       await ensureBusinessTables();
@@ -31,6 +42,18 @@ export async function GET(request: Request) {
       business = { ok: false, durum: businessTablesDurum().durum, hata: businessTablesDurum() };
     }
   }
+  // Temel durum: HERKES için (istemci yalnızca `mod` alanını kullanır).
+  const temel = {
+    ok: true,
+    db: dbOk,
+    mod: hasDatabase && dbOk ? "postgres" : "dosya",
+  };
+
+  if (!detayIzni) {
+    // Anonim istek (production): yapılandırma detayı YOK.
+    return Response.json(temel);
+  }
+
   const hafiza = await hafizaDurumu().catch(() => null);
   let ollama: { acik: boolean; model: string } = { acik: false, model: process.env.OLLAMA_MODEL || "gemma3:4b" };
   if (process.env.OLLAMA_ANLATIM !== "0") {
@@ -49,15 +72,12 @@ export async function GET(request: Request) {
     }
   }
   return Response.json({
-    ok: true,
-    db: dbOk,
-    mod: hasDatabase && dbOk ? "postgres" : "dosya",
+    ...temel,
     // ?diag=1 isteğinde iş tablosu teşhisi (hata detayı dahil); normal çıktıda yok
     ...(diag ? { business } : {}),
-    // YAPILANDIRMA TEŞHİSİ: production'da "auth": false ise kullanıcı kaydı/girişi
-    // ÇALIŞMAZ (uygulama yerel moda düşer — herkes aynı defteri görür, login yok).
-    // "polar": false ise abone akışı herkese açık Polar linkine düşer (token'sız).
-    // Beklenen production değerleri: db:true, auth:true, polar:true
+    // YAPILANDIRMA TEŞHİSİ (yalnızca oturumlu): production'da "auth": false ise
+    // kullanıcı kaydı/girişi ÇALIŞMAZ. "polar": false ise abone akışı herkese açık
+    // Polar linkine düşer. Beklenen production değerleri: db:true, auth:true, polar:true
     auth: authConfigured(),
     polar: polarConfigured(),
     polarDefaultPlan: polarDefaultPlan(),

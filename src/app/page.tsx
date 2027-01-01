@@ -6,6 +6,8 @@ import { AnimatedLedgerBg } from "@/components/AnimatedLedgerBg";
 import { PwaAnaKur } from "@/components/PwaLanding";
 import { I } from "@/components/ui-icon";
 import { useT } from "@/lib/i18n";
+import { PwaInstallBanner } from "@/components/PwaInstallBanner";
+import { KurulumModal } from "@/components/PwaInstallBtn";
 
 const IKONLAR = ["report", "excel", "globe"] as const;
 const MESLEKLER = ["land_p1", "land_p2", "land_p3", "land_p4", "land_p5", "land_p6", "land_p7", "land_p8"] as const;
@@ -17,6 +19,7 @@ export default function Landing() {
     { icon: IKONLAR[1], baslik: t("land_f2t"), aciklama: t("land_f2d") },
     { icon: IKONLAR[2], baslik: t("land_f3t"), aciklama: t("land_f3d") },
   ];
+
   return (
     <div className="relative min-h-dvh overflow-x-clip bg-gradient-to-b from-slate-50 to-slate-100 text-slate-900">
       <AnimatedLedgerBg />
@@ -31,7 +34,9 @@ export default function Landing() {
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-slate-600">{t("land_sub")}</p>
           <div className="mt-6 flex flex-wrap items-start justify-center gap-3">
-            {/* PWA kurulum düğmesi: kurulu cihazda kendini gizler (bkz. PwaLanding). */}
+            {/* PWA kurulum düğmesi: Android native prompt + iOS Safari rehberi +
+                uygulama içi tarayıcı yönlendirmesi/kopyalama + masaüstü menü rehberi.
+                Kurulu cihazda kendini gizler (bkz. PwaLanding). */}
             <PwaAnaKur />
             <a href="/app" className="rounded-full bg-slate-900 px-6 py-3 text-sm font-semibold text-white hover:bg-slate-700">
               {t("land_open")}
@@ -91,6 +96,8 @@ export default function Landing() {
           </p>
         </footer>
       </div>
+      <PwaInstallBanner />
+      <KurulumModal />
     </div>
   );
 }

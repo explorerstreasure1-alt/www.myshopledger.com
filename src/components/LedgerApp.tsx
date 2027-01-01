@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, memo } from "react";
 import { useRouter } from "next/navigation";
 import type { Ayarlar, InitData, Kayit, KayitGirdi, RaporOzet, SohbetMesaji, Uyari } from "@/lib/types";
 import { formatMoneyLocale, formatDate, monthLabel, toISODate, getMonthNames } from "@/lib/format";
@@ -8,13 +8,14 @@ import { yerelAyarDoldur, yerelAyarYaz } from "@/lib/wa-mesaj";
 import { buildRapor, computeUyarilar, monthRange } from "@/lib/reports";
 import { NotebookPanel, TotalsStrip } from "./NotebookPanel";
 import { GlobalBar } from "./GlobalBar";
-import { I } from "./ui-icon";
+import { I, type IconName } from "./ui-icon";
 import { useT } from "@/lib/i18n";
 import { ReportModal, SettingsModal, TelefonModal } from "./ReportModals";
 import { TakvimPanel } from "./TakvimPanel";
 import { KlavuzPaneli } from "./KlavuzPaneli";
 import { ProBanner } from "./ProBanner";
-import { PwaInstallBtn, KurulumModal } from "./PwaInstallBtn";
+import { KurulumModal, usePwaKur, PWA_BTN_CLASS } from "./PwaInstallBtn";
+import { GeriEkleFab } from "./GeriEkleFab";
 
 export function LedgerApp({
   initial,
@@ -57,6 +58,7 @@ export function LedgerApp({
   const [yazilacakTarih, setYazilacakTarih] = useState<string | null>(null);
   const [hafizaMod, setHafizaMod] = useState<string>("dosya");
   const fileInput = useRef<HTMLInputElement>(null);
+  const backupTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Hafıza durumu (üstte rozet)
   useEffect(() => {
@@ -72,12 +74,19 @@ export function LedgerApp({
       .catch(() => undefined);
   }, []);
 
+  // Debounced localStorage yedekleme (500ms) — main thread'i bloklamasın
   useEffect(() => {
-    try {
-      localStorage.setItem("mgroq-defter-backup", JSON.stringify({ kayitlar, ayarlar }));
-    } catch {
-      /* ignore quota */
-    }
+    if (backupTimeoutRef.current) clearTimeout(backupTimeoutRef.current);
+    backupTimeoutRef.current = setTimeout(() => {
+      try {
+        localStorage.setItem("mgroq-defter-backup", JSON.stringify({ kayitlar, ayarlar }));
+      } catch {
+        /* ignore quota */
+      }
+    }, 500);
+    return () => {
+      if (backupTimeoutRef.current) clearTimeout(backupTimeoutRef.current);
+    };
   }, [kayitlar, ayarlar]);
 
   useEffect(() => {
@@ -103,6 +112,15 @@ export function LedgerApp({
       adet: rows.length,
     };
   }, [kayitlar, year, month]);
+
+  // Mevcut ay aralığı — toolbar butonlarında tekrar hesaplanmasın
+  const currentMonthRange = useMemo(() => monthRange(year, month), [year, month]);
+
+  // Filtrelenmiş uyarılar (bilgi hariç) — render'da tekrar filtrelenmesin
+  const uyarilarGosterilecek = useMemo(
+    () => uyarilar.filter((u) => u.tip !== "bilgi"),
+    [uyarilar]
+  );
 
   function applyData(data: InitData) {
     setKayitlar(data.kayitlar);
@@ -312,7 +330,7 @@ export function LedgerApp({
           <GlobalBar userEmail={trial?.email || sub?.email} />
         </div>
         {trial && trial.gun <= 4 ? <ProBanner gun={trial.gun} email={trial.email} /> : null}
-        <header className="no-print mb-3 flex flex-wrap items-center gap-3 rounded-[24px] bg-black/25 px-3 py-2 text-amber-50 backdrop-blur-md">
+        <header className="no-print mb-4 flex flex-wrap items-center gap-3 rounded-[24px] bg-black/25 px-3 pt-2 pb-3 text-amber-50 backdrop-blur-md">
           <img src="/images/logo.svg" alt="Shop Ledger" className="h-10 w-10 shrink-0 rounded-full object-cover ring-2 ring-slate-200/40 sm:h-12 sm:w-12" />
           <div className="min-w-0">
             <p className="font-hand text-2xl leading-none sm:text-3xl md:text-4xl">{ayarlar.isletmeAdi}</p>
@@ -326,35 +344,42 @@ export function LedgerApp({
             </p>
           </div>
 
-          <div className="flex items-center gap-1 rounded-full bg-black/20 p-1 ring-1 ring-slate-900/10">
-            <button aria-label={t("period")} onClick={() => shiftMonth(-1)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-lg hover:bg-white/10 sm:h-10 sm:w-10">
+          {/* AY/YIL SEÇİCİ: mobilde kendi satırında tam genişlik → uzun işletme adı
+              kutuları sıkıştıramaz, ok butonları hep aynı hizada ve eşit boyda kalır.
+              Ay kutusu flex-1 ile kalan alanı paylaşır (native select'in EN UZUN ay adı
+              kadar şişmesi YOK → yazı kesilmez, taşma olmaz); yıl kutusu sabit dar.
+              sm+ kutular sabit genişlikte: ay değişince pill GENİŞLİP DARALMAZ (titreme yok). */}
+          <div className="period-selector flex w-full items-center gap-1 rounded-full bg-black/20 p-1 ring-1 ring-slate-900/10 sm:w-auto">
+            <button aria-label={t("period")} onClick={() => shiftMonth(-1)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-lg hover:bg-white/10 sm:h-9 sm:w-9" aria-hidden="true">
               ‹
             </button>
-            <select
-              value={month}
-              onChange={(e) => gitAy(year, Number(e.target.value))}
-              aria-label={t("period")}
-              className="min-h-11 min-w-0 bg-transparent px-1 text-center text-sm capitalize outline-none sm:min-h-10 [&>option]:text-slate-900"
-            >
-              {monthNames.map((a, i) => (
-                <option key={a} value={i + 1}>
-                  {a}
-                </option>
-              ))}
-            </select>
-            <select
-              value={year}
-              onChange={(e) => gitAy(Number(e.target.value), month)}
-              aria-label={t("period")}
-              className="min-h-11 min-w-0 bg-transparent px-1 text-center text-sm outline-none sm:min-h-10 [&>option]:text-slate-900"
-            >
-              {Array.from({ length: 16 }, (_, i) => new Date().getFullYear() - 10 + i).map((yy) => (
-                <option key={yy} value={yy}>
-                  {yy}
-                </option>
-              ))}
-            </select>
-            <button aria-label={t("period")} onClick={() => shiftMonth(1)} className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-lg hover:bg-white/10 sm:h-10 sm:w-10">
+            <div className="flex-1 min-w-0 flex items-center gap-1">
+              <select
+                value={month}
+                onChange={(e) => gitAy(year, Number(e.target.value))}
+                aria-label={t("period")}
+                className="min-h-10 min-w-0 max-w-[11rem] flex-1 bg-transparent px-2 text-center text-sm capitalize outline-none sm:min-h-9 sm:w-[8.75rem] sm:max-w-none sm:flex-none [&>option]:text-slate-900"
+              >
+                {monthNames.map((a, i) => (
+                  <option key={a} value={i + 1}>
+                    {a}
+                  </option>
+                ))}
+              </select>
+              <select
+                value={year}
+                onChange={(e) => gitAy(Number(e.target.value), month)}
+                aria-label={t("period")}
+                className="min-h-10 w-20 shrink-0 bg-transparent px-2 text-center text-sm outline-none sm:min-h-9 sm:w-[5.25rem] [&>option]:text-slate-900"
+              >
+                {Array.from({ length: 16 }, (_, i) => new Date().getFullYear() - 10 + i).map((yy) => (
+                  <option key={yy} value={yy}>
+                    {yy}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <button aria-label={t("period")} onClick={() => shiftMonth(1)} className="grid h-10 w-10 shrink-0 place-items-center rounded-full text-lg hover:bg-white/10 sm:h-9 sm:w-9" aria-hidden="true">
               ›
             </button>
           </div>
@@ -375,48 +400,47 @@ export function LedgerApp({
             <HeaderStat label={t("net")} value={fm(donem.gelir - donem.gider)} />
             <HeaderStat label={t("monthly_rent")} value={fm(ayarlar.aylikKiraKarsiligi)} />
           </div>
-
-          <div className="scroll-thin snap-x-b -mx-1 flex w-full gap-1.5 overflow-x-auto px-1 pb-1 sm:ml-auto sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0 lg:ml-0">
-            <div className="snap-b">
-            <PwaInstallBtn />
-            </div>
-            <div className="snap-b"><ToolBtn onClick={() => router.push("/app/musteriler")}><I name="users" /> {t("mus_title")}</ToolBtn></div>
+          
+          {/* ARAÇ ÇUBUĞU — MOBİL (sm altı): İKİ SÜTUNLU GRID. Tüm işlem butonları yatay
+              kaydırma olmadan görünür → taşma/binme/yarım buton imkânsız; negatif margin
+              ve overflow-x-auto KALDIRILDI (panel yüksekliği içeriğe göre doğal).
+              Tablet/masaüstü (sm+): eski flex-wrap davranışı aynen korunur.
+              İkonlar her ölçüde 16px sabit (bkz. globals.css .snap-b svg kilidi).
+              PWA butonu kuruluysa bile .snap-b wrapper render edilir (boş) ki grid 2 sütunlu kalır. */}
+          <div className="toolbar-grid grid w-full grid-cols-2 gap-1.5 sm:ml-auto sm:flex sm:w-auto sm:flex-wrap lg:ml-0">
+            <PwaInstallBtnWrapper />
+            <div className="snap-b"><ToolBtn icon="users" label={t("mus_title")} onClick={() => router.push("/app/musteriler")} /></div>
             {sector === "teknik_servis" ? (
-              <div className="snap-b"><ToolBtn onClick={() => router.push("/app/teknik-servis")}><I name="wrench" /> {t("ts_title")}</ToolBtn></div>
+              <div className="snap-b"><ToolBtn icon="wrench" label={t("ts_title")} onClick={() => router.push("/app/teknik-servis")} /></div>
             ) : null}
             {sector === "ayakkabi" ? (
-              <div className="snap-b"><ToolBtn onClick={() => router.push("/app/ayakkabi-tamiri")}><I name="footprints" /> {t("ay_title")}</ToolBtn></div>
+              <div className="snap-b"><ToolBtn icon="footprints" label={t("ay_title")} onClick={() => router.push("/app/ayakkabi-tamiri")} /></div>
             ) : null}
-            <div className="snap-b"><ToolBtn onClick={() => setTakvimOpen(true)}><I name="calendar" /> {t("calendar")}</ToolBtn></div>
-            <div className="snap-b"><ToolBtn onClick={() => setGunOpen(true)}><I name="day" /> {t("day_end")}</ToolBtn></div>
-            <div className="snap-b"><ToolBtn onClick={() => setAyOpen(true)}><I name="month" /> {t("month_end")}</ToolBtn></div>
-            <div className="snap-b"><ToolBtn onClick={() => setZOpen(true)}><I name="report" /> {t("z_report")}</ToolBtn></div>
+            <div className="snap-b"><ToolBtn icon="calendar" label={t("calendar")} onClick={() => setTakvimOpen(true)} /></div>
+            <div className="snap-b"><ToolBtn icon="day" label={t("day_end")} onClick={() => setGunOpen(true)} /></div>
+            <div className="snap-b"><ToolBtn icon="monthClose" label={t("month_end")} onClick={() => setAyOpen(true)} /></div>
+            <div className="snap-b"><ToolBtn icon="report" label={t("z_report")} onClick={() => setZOpen(true)} /></div>
             <div className="snap-b">
-              <ToolBtn onClick={() => downloadExcel("defter", monthRange(year, month).baslangic, monthRange(year, month).bitis)}>
-                <I name="excel" /> {t("excel")}
-              </ToolBtn>
+              <ToolBtn icon="excel" label={t("excel")} onClick={() => downloadExcel("defter", currentMonthRange.baslangic, currentMonthRange.bitis)} />
             </div>
             <div className="snap-b">
-              <ToolBtn onClick={() => downloadWord("defter", monthRange(year, month).baslangic, monthRange(year, month).bitis)}>
-                <I name="report" /> Word
-              </ToolBtn>
+              <ToolBtn icon="word" label="Word" onClick={() => downloadWord("defter", currentMonthRange.baslangic, currentMonthRange.bitis)} />
             </div>
-            <div className="snap-b"><ToolBtn onClick={yedekAl}><I name="backup" /> {t("backup")}</ToolBtn></div>
+            <div className="snap-b"><ToolBtn icon="backup" label={t("backup")} onClick={yedekAl} /></div>
             <div className="snap-b">
               <ToolBtn
+                icon="print"
+                label={t("print")}
                 onClick={() => {
-                  const r = monthRange(year, month);
-                  setZBas(r.baslangic);
-                  setZBit(r.bitis);
+                  setZBas(currentMonthRange.baslangic);
+                  setZBit(currentMonthRange.bitis);
                   setZOpen(true);
                 }}
-              >
-                <I name="print" /> {t("print")}
-              </ToolBtn>
+              />
             </div>
-            <div className="snap-b"><ToolBtn onClick={() => setSettingsOpen(true)}><span title={t("set_title")} className="inline-flex"><I name="settings" /></span></ToolBtn></div>
-            <div className="snap-b"><ToolBtn onClick={() => setTelefonOpen(true)}><I name="phone" /> {t("phone")}</ToolBtn></div>
-            <div className="snap-b"><ToolBtn onClick={() => setKilavuzOpen((v) => !v)}><I name="book" /> {t("guide_toggle")}</ToolBtn></div>
+            <div className="snap-b"><ToolBtn icon="settings" title={t("set_title")} onClick={() => setSettingsOpen(true)} /></div>
+            <div className="snap-b"><ToolBtn icon="phone" label={t("phone")} onClick={() => setTelefonOpen(true)} /></div>
+            <div className="snap-b"><ToolBtn icon="book" label={t("guide_toggle")} onClick={() => setKilavuzOpen((v) => !v)} /></div>
           </div>
           <input
             ref={fileInput}
@@ -431,24 +455,21 @@ export function LedgerApp({
           />
         </header>
 
-        {uyarilar.filter((u) => u.tip !== "bilgi").length > 0 ? (
+        {uyarilarGosterilecek.length > 0 ? (
           <div className="no-print mb-3 space-y-1">
-            {uyarilar
-              .filter((u) => u.tip !== "bilgi")
-              .slice(0, 3)
-              .map((u) => (
-                <p key={u.baslik} className="flex items-center gap-1.5 rounded-2xl bg-slate-400/15 px-3 py-1.5 text-xs text-amber-100">
-                  <I name="warn" size={13} /> {u.mesaj}
-                </p>
-              ))}
+            {uyarilarGosterilecek.slice(0, 3).map((u) => (
+              <p key={u.baslik} className="flex items-center gap-1.5 rounded-2xl bg-slate-400/15 px-3 py-1.5 text-xs text-amber-100">
+                <I name="warn" size={13} /> {u.mesaj}
+              </p>
+            ))}
           </div>
         ) : null}
 
-        <div className="mb-3 no-print">
+        <div className="mb-4 no-print">
           <TotalsStrip kayitlar={kayitlar} ayarlar={ayarlar} year={year} month={month} />
         </div>
 
-        <div className="mb-3 no-print grid gap-2 rounded-2xl bg-black/20 p-3 text-amber-50 md:grid-cols-[1fr_1fr_1fr_auto]">
+        <div className="info-bar-grid mb-4 no-print grid gap-2 rounded-2xl bg-black/20 p-3 text-amber-50 md:grid-cols-[1fr_1fr_1fr_auto]">
           <p className="flex items-center gap-1.5 text-sm">
             <I name="calendar" size={14} />
             <span><span className="text-amber-200/70">{t("period")}:</span> <span className="capitalize">{monthLabel(year, month, intl)}</span></span>
@@ -470,7 +491,10 @@ export function LedgerApp({
           </div>
         </div>
 
-        <div className={`grid min-h-0 flex-1 gap-3 ${kilavuzOpen ? "xl:grid-cols-[minmax(0,1fr)_340px]" : ""}`}>
+        {/* Kılavuz paneli açıkken: defter tarafı minmax(0,1fr) — taşmayı grid ENGELLEMEZ,
+            defter kartındaki overflow-x-auto devralır; kılavuz 300px'e daraltıldı ki
+            defter tablosu nefes alsın (NET sütunu asla boğulmasın). */}
+        <div className={`grid min-h-0 flex-1 gap-3 ${kilavuzOpen ? "xl:grid-cols-[minmax(0,1fr)_300px]" : ""}`}>
           <div className="min-w-0">
             <NotebookPanel
               kayitlar={kayitlar}
@@ -501,6 +525,8 @@ export function LedgerApp({
       />
       <TelefonModal open={telefonOpen} onClose={() => setTelefonOpen(false)} />
       <KurulumModal />
+      {/* Geçmiş günlere hızlı/geriye dönük ekleme: ekranın alt ortasındaki şeffaf + düğmesi */}
+      <GeriEkleFab onAdd={addKayit} />
       <TakvimPanel
         open={takvimOpen}
         kayitlar={kayitlar}
@@ -560,7 +586,8 @@ export function LedgerApp({
       />
 
       {toast ? (
-        <div className="no-print fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] left-1/2 z-50 max-w-[92vw] -translate-x-1/2 rounded-2xl bg-slate-900 px-4 py-3 text-center text-sm text-white shadow-lg">
+        /* Toast, alt ortadaki + düğmesinin (GeriEkleFab) ÜSTünde görünür — çakışma yok. */
+        <div className="no-print fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] left-1/2 z-50 max-w-[92vw] -translate-x-1/2 rounded-2xl bg-slate-900 px-4 py-3 text-center text-sm text-white shadow-lg">
           {toast}
         </div>
       ) : null}
@@ -568,22 +595,90 @@ export function LedgerApp({
   );
 }
 
-function HeaderStat({ label, value }: { label: string; value: string }) {
+// Paylaşılan PWA buton stili — LedgerApp ve PwaInstallBtn.tsx'te ortak kullanım
+// (PwaInstallBtn.tsx'ten import edilir, burada tekrar tanımlanmaz)
+
+/** PWA butonu wrapper: uygulama kurulu olsa bile .snap-b hücresini render eder
+ *  ki mobil 2-sütunlu grid bozulmaz. Kuruluysa boş div (zero-height) bırakır. */
+const PwaInstallBtnWrapper = memo(function PwaInstallBtnWrapper() {
+  const { davet, kurulu, kur } = usePwaKur();
+  const { t } = useT();
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => setMounted(true), []);
+
+  // SSR/hidrasyon sırasında kurulu=false varsayımıyla buton gösterilir
+  // useEffect'te doğru değer set edilir (standalone/ios kontrolü)
+  if (!mounted || kurulu) {
+    return <div className="snap-b h-0" aria-hidden="true" />;
+  }
+
+  async function tikla() {
+    if (davet) {
+      const s = await kur();
+      if (s === "ok") return;
+    }
+    try {
+      window.dispatchEvent(new CustomEvent("tailor-kurulum-ac"));
+    } catch {
+      /* yoksay */
+    }
+  }
+
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const btnLabel = isIOS ? t("install_ios_hint") : t("install_app");
+
+  return (
+    <div className="snap-b">
+      <button
+        type="button"
+        onClick={() => void tikla()}
+        title={isIOS ? t("install_ios_hint") : t("install_app")}
+        className={PWA_BTN_CLASS + " relative"}
+        aria-label={isIOS ? t("install_ios_hint") : t("install_app")}
+      >
+        <I name="download" size={16} className="shrink-0" />
+        <span className="min-w-0 truncate">{btnLabel}</span>
+        {/* iOS'ta "Paylaş → Ana Ekrana Ekle" ipucu: küçük + rozeti */}
+        {isIOS && (
+          <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-white/90 text-[9px] font-bold text-emerald-700 ring-1 ring-white">
+            +
+          </span>
+        )}
+      </button>
+    </div>
+  );
+});
+
+const HeaderStat = memo(function HeaderStat({ label, value }: { label: string; value: string }) {
   return (
     <div className="rounded-xl bg-white/80 px-2.5 py-1 ring-1 ring-slate-900/10">
       <p className="text-[9px] uppercase tracking-wider text-slate-500">{label}</p>
       <p className="text-[13px] font-bold tabular-nums text-slate-800">{value}</p>
     </div>
   );
-}
+});
 
-function ToolBtn({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+/**
+ * ARAÇ ÇUBUĞU DÜĞMESİ — tek geometri standardı:
+ * - Mobil (<sm): grid hücresini TAM DOLGU (w-full), ikon + yazı ortalanmış → iki
+ *   sütunlu dengeli düzen. Uzun etiketler (7 dil) truncate ile ellipsis'lenir;
+ *   hücreden asla taşmaz. Dokunma hedefi 44px (min-h-11).
+ * - Tablet/masaüstü (sm+): doğal genişlik, sola hizalı — eski görünüm aynen korunur.
+ * - İkon boyutu her ölçüde 16px sabit (globals.css .snap-b svg kilidi).
+ * - Yükseklik mobilde sabit 44px (min-h-11), masaüstünde içeriğe göre.
+ */
+const ToolBtn = memo(function ToolBtn({ icon, label, onClick, title }: { icon: IconName; label?: string; onClick: () => void; title?: string }) {
+  const tip = title ?? label;
   return (
     <button
       onClick={onClick}
-      className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-medium text-slate-800 shadow-sm ring-1 ring-slate-900/10 hover:bg-slate-50 active:scale-[0.97] sm:min-h-0 sm:px-3 sm:py-1.5"
+      title={tip}
+      aria-label={tip}
+      className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 overflow-hidden rounded-full bg-white px-3 py-2 text-xs font-medium text-slate-800 shadow-sm ring-1 ring-slate-900/10 hover:bg-slate-50 active:scale-[0.97] sm:min-h-0 sm:w-auto sm:shrink-0 sm:justify-start sm:px-3 sm:py-1.5"
     >
-      {children}
+      <I name={icon} size={16} className="shrink-0" />
+      {label ? <span className="min-w-0 truncate">{label}</span> : null}
     </button>
   );
-}
+});

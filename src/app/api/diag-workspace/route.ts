@@ -2,22 +2,28 @@
 import { sql } from "drizzle-orm";
 import { db, hasDatabase } from "@/db";
 import { getSession } from "@/lib/auth/session";
+import { isAdmin } from "@/lib/auth/admin";
 import { ensureBusinessTables, businessTablesDurum } from "@/db/ensure-business-tables";
 
 export const dynamic = "force-dynamic";
 
 /**
- * ÇALIŞMA ALANI TEŞHİSİ (yalnızca oturumlu kullanıcı; kendi hesabı için çalışır).
- * ================================================================================
+ * ÇALIŞMA ALANI TEŞHİSİ (yalnızca YÖNETİCİ; şema/kolon adları information_schema'dan gelir).
+ * ==========================================================================================
  * Production'da "Veriler yüklenemedi" / 500 kök nedenini uzaktan tespit için:
  * iş tablolarının GERÇEK şemasını (information_schema) ve ensureWorkspace
  * adımlarını tek tek dener, hangi adımda hangi PG hatasının alındığını döner.
- * Hassas veri döndürmez (yalnızca kolon adları/tipleri + sayaçlar).
+ * Hassas veri döndürmez (yalnızca kolon adları/tipleri + kendi sayaçları) ama
+ * şema haritası değerlidir → erişim requireAdmin ile YÖNETİCİ'ye kilitlidir.
+ * Yerel/masaüstü modda (DB yok, auth yok) rota zaten 503 döner.
  */
 export async function GET() {
   const session = await getSession();
   if (!session) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+  if (!(session.role === "admin" && isAdmin(session.email))) {
+    return NextResponse.json({ error: "forbidden" }, { status: 403 });
   }
   if (!hasDatabase || !db) {
     return NextResponse.json({ error: "db_not_configured" }, { status: 503 });

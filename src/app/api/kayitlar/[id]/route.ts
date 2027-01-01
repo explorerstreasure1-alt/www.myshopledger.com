@@ -4,6 +4,10 @@ import { resolveDb } from "@/lib/tenant";
 
 export const dynamic = "force-dynamic";
 
+/** POST rotasıyla aynı sınırlar (bkz. src/app/api/kayitlar/route.ts). */
+const MAKS_ACIKLAMA = 500;
+const MAKS_TUTAR = 999_999_999_999.99;
+
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { db, gate } = await resolveDb();
   if (gate) return gate;
@@ -17,18 +21,18 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     }
     patch.tarih = body.tarih;
   }
-  if (typeof body.aciklama === "string") patch.aciklama = body.aciklama;
+  if (typeof body.aciklama === "string") patch.aciklama = body.aciklama.slice(0, MAKS_ACIKLAMA);
   if (typeof body.kategori === "string" && (KATEGORILER as readonly string[]).includes(body.kategori)) {
     patch.kategori = body.kategori as Kategori;
   }
   // FIX #5 (BUG-005): Clamp negatives to 0 at API boundary.
   if (body.gelir != null) {
     const v = Number(body.gelir);
-    patch.gelir = Number.isFinite(v) ? Math.max(0, v) : 0;
+    patch.gelir = Number.isFinite(v) ? Math.min(Math.max(0, v), MAKS_TUTAR) : 0;
   }
   if (body.gider != null) {
     const v = Number(body.gider);
-    patch.gider = Number.isFinite(v) ? Math.max(0, v) : 0;
+    patch.gider = Number.isFinite(v) ? Math.min(Math.max(0, v), MAKS_TUTAR) : 0;
   }
   if (body.odemeTipi === "Kart" || body.odemeTipi === "Nakit" || body.odemeTipi === "Havale") patch.odemeTipi = body.odemeTipi;
   const kayit = await db.updateKayit(id, patch);

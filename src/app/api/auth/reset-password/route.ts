@@ -13,6 +13,10 @@ export const dynamic = "force-dynamic";
  * - Yönetici kurtarma kodundan türedise ilgili kod da tüketilir (talimat §8.D)
  * - TÜM eski oturumlar sonlandırılır (DB kayıtları silinir — JWT değil, DB tabanlı)
  * - Hesap kilidi ve başarısız giriş sayacı sıfırlanır
+ *
+ * Rate limit: IP başına 15 dakikada 10 deneme (rl:resetPw). Token 32 bayt
+ * rastgele olduğundan brute force pratikte imkânsızdır; limit, otomatik/yoğun
+ * isteklerle tabloyu şişirmeyi ve token deneme anomalilerini de engeller.
  */
 export async function POST(req: Request) {
   const unavailable = authUnavailable();
@@ -22,6 +26,11 @@ export async function POST(req: Request) {
   }
 
   try {
+    const rl = await authDb.rateLimitHit(`ip:${clientIp(req)}`, "resetPw", 15);
+    if (rl.limited) {
+      return NextResponse.json({ error: "rate_limited" }, { status: 429 });
+    }
+
     const { token, password, passwordConfirm } = await req.json();
     if (!token || !password || !passwordConfirm) {
       return NextResponse.json({ error: "all_fields_required" }, { status: 400 });

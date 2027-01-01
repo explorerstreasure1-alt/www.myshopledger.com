@@ -1,6 +1,7 @@
 "use client";
 
 import { GIZLI_SIMGELER } from "@/lib/gizli-simgeler";
+import { useT } from "@/lib/i18n";
 
 /**
  * GİZLİ SİMGE ÇİZİMLERİ
@@ -367,10 +368,11 @@ export function GizliSimgeSecici({
   onChange: (id: string) => void;
   disabled?: boolean;
 }) {
+  const { t } = useT();
   return (
     <div
       role="group"
-      aria-label="Gizli sembol galerisi"
+      aria-label={t("gs_galeri")}
       className="grid grid-cols-6 gap-1.5 sm:gap-2"
     >
       {GIZLI_SIMGELER.map((s, i) => {
@@ -382,7 +384,7 @@ export function GizliSimgeSecici({
             disabled={disabled}
             onClick={() => onChange(s.id)}
             aria-pressed={secili}
-            aria-label={`Gizli sembol seçeneği ${i + 1}`}
+            aria-label={`${t("gs_secenek")} ${i + 1}`}
             title={undefined}
             className={`flex aspect-square items-center justify-center rounded-xl border transition ${
               secili
