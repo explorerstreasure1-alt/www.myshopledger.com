@@ -98,9 +98,11 @@ function pcMi(): boolean {
 }
 
 /**
- * Giriş-sonrası kurulum paneli: kurulu değilse ve daha önce kapatılmadıysa
- * bir kez otomatik açılır. Tek dokunuşla kurar (davet varsa), yoksa
- * cihaza göre adımları gösterir (iPhone paylaş menüsü / PC tarayıcı menüsü).
+ * Kurulum paneli — YALNIZCA kullanıcı tıklayınca açılır ("tailor-kurulum-ac"
+ * olayı; bkz. PwaInstallBtn / LedgerApp toolbar düğmesi). OTOMATİK AÇILMA
+ * YOKTUR: tekrarlayan indirme hatırlatmaları kullanıcı deneyimini bozar
+ * (talimat: kurulum ikonu kendi alanında tek başına kalır). Tek dokunuşla
+ * kurar (davet varsa), yoksa cihaza göre adımları gösterir.
  */
 export function KurulumModal() {
   const { t } = useT();
@@ -115,20 +117,7 @@ export function KurulumModal() {
     setPc(pcMi());
     const disaridanAc = () => setAcik(true);
     window.addEventListener("tailor-kurulum-ac", disaridanAc);
-    let iptal = false;
-    let h: ReturnType<typeof setTimeout> | undefined;
-    try {
-      if (!window.localStorage.getItem("tailor-kurulum-kapali")) {
-        h = setTimeout(() => {
-          if (!iptal) setAcik(true);
-        }, 1500);
-      }
-    } catch {
-      /* yoksay */
-    }
     return () => {
-      iptal = true;
-      if (h) clearTimeout(h);
       window.removeEventListener("tailor-kurulum-ac", disaridanAc);
     };
   }, []);

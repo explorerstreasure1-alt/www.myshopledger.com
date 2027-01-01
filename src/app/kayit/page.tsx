@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useT } from "@/lib/i18n";
 import { AnimatedLedgerBg } from "@/components/AnimatedLedgerBg";
 import { GlobalBar } from "@/components/GlobalBar";
-import { PwaInstallBanner } from "@/components/PwaInstallBanner";
 import { GizliSimgeSecici } from "@/components/gizli-simge";
 import { ULKELER } from "@/lib/ulkeler";
 import { normalizeTelefonE164 } from "@/lib/telefon";
@@ -273,7 +272,6 @@ export default function KayitPage() {
           </div>
         )}
       </div>
-      <PwaInstallBanner />
     </div>
   );
 }

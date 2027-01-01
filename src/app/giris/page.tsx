@@ -7,7 +7,6 @@ import { ShieldCheck, Eye, EyeOff, Lock } from "lucide-react";
 import { useT } from "@/lib/i18n";
 import { AnimatedLedgerBg } from "@/components/AnimatedLedgerBg";
 import { GlobalBar } from "@/components/GlobalBar";
-import { PwaInstallBanner } from "@/components/PwaInstallBanner";
 
 /** Yönetici iletişim bilgileri (talimat §9) — kilit/kurtarma ekranlarında gösterilir. */
 const YONETICI = {
@@ -226,7 +225,6 @@ function GirisIcerik() {
           </div>
         </div>
       </div>
-      <PwaInstallBanner />
     </div>
   );
 }

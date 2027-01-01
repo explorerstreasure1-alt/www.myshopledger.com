@@ -6,8 +6,6 @@ import { AnimatedLedgerBg } from "@/components/AnimatedLedgerBg";
 import { PwaAnaKur } from "@/components/PwaLanding";
 import { I } from "@/components/ui-icon";
 import { useT } from "@/lib/i18n";
-import { PwaInstallBanner } from "@/components/PwaInstallBanner";
-import { KurulumModal } from "@/components/PwaInstallBtn";
 
 const IKONLAR = ["report", "excel", "globe"] as const;
 const MESLEKLER = ["land_p1", "land_p2", "land_p3", "land_p4", "land_p5", "land_p6", "land_p7", "land_p8"] as const;
@@ -96,8 +94,6 @@ export default function Landing() {
           </p>
         </footer>
       </div>
-      <PwaInstallBanner />
-      <KurulumModal />
     </div>
   );
 }

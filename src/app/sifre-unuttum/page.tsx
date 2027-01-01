@@ -5,7 +5,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useT } from "@/lib/i18n";
 import { GizliSimgeSecici } from "@/components/gizli-simge";
-import { PwaInstallBanner } from "@/components/PwaInstallBanner";
 
 /** Yönetici iletişim bilgileri (talimat §9). */
 const YONETICI = {
@@ -178,7 +177,6 @@ export default function SifreUnuttumPage() {
           <Link href="/giris" className="underline underline-offset-4 hover:text-teal-600">{t("unuttum_back_link")}</Link>
         </p>
       </div>
-      <PwaInstallBanner />
     </div>
   );
 }

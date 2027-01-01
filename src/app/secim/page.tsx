@@ -5,7 +5,6 @@ import { abonelikKilitli } from "@/lib/abonelik";
 import { GlobalBar } from "@/components/GlobalBar";
 import { AnimatedLedgerBg } from "@/components/AnimatedLedgerBg";
 import { SectorPicker } from "@/components/SectorPicker";
-import { PwaInstallBanner } from "@/components/PwaInstallBanner";
 
 export const dynamic = "force-dynamic";
 
@@ -34,7 +33,6 @@ export default async function SecimPage() {
       <div className="relative">
         <SectorPicker />
       </div>
-      <PwaInstallBanner />
     </div>
   );
 }
