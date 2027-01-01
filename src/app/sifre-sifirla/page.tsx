@@ -1,7 +1,7 @@
 "use client";
 
-import { Suspense, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useT } from "@/lib/i18n";
 
@@ -14,14 +14,24 @@ export default function SifreSifirlaPage() {
 }
 
 function SifreSifirlaIcerik() {
-  const router = useRouter();
   const searchParams = useSearchParams();
   const { t } = useT();
-  const token = searchParams.get("token") || "";
+  // GÜVENLİK: token mount anında STATE'e alınır ve adres çubuğundan SİLİNİR
+  // (history.replaceState). Böylece token tarayıcı geçmişine/omuz üstüne
+  // sızmaz; sayfa yenilenirse "geçersiz" ekranı çıkar ve akış yeniden başlar
+  // (30 dk ömürlü tek kullanımlık token zaten beklenenden çabuk tükenir).
+  const [token, setToken] = useState<string>(() => searchParams.get("token") || "");
   const [step, setStep] = useState<"form" | "done">("form");
   const [form, setForm] = useState({ password: "", passwordConfirm: "" });
   const [busy, setBusy] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (searchParams.get("token") && window.history.replaceState) {
+      window.history.replaceState(null, "", "/sifre-sifirla");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const setField = (k: string, v: string) => setForm((p) => ({ ...p, [k]: v }));
 

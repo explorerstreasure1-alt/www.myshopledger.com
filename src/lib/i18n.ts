@@ -79,6 +79,9 @@ const en: Dict = {
   go_pro: "Go Pro",
   pro_active: "Pro active",
   payment: "Payment",
+  fab_t: "Retroactive entry",
+  fab_sub: "Add an entry to any day — pick the date, type it in and save; the ledger and totals update instantly.",
+  fab_aria: "Add retroactive entry",
 };
 
 const tr: Dict = {
@@ -134,6 +137,9 @@ const tr: Dict = {
   go_pro: "Pro'ya geç",
   pro_active: "Pro aktif",
   payment: "Ödeme",
+  fab_t: "Geriye Dönük Kayıt",
+  fab_sub: "İstediğin bir güne kayıt ekle — tarihi seç, gir ve kaydet; defter ve toplamlar anında güncellenir.",
+  fab_aria: "Geriye dönük kayıt ekle",
 };
 
 const ru: Dict = {
@@ -189,6 +195,9 @@ const ru: Dict = {
   go_pro: "Про",
   pro_active: "Про активен",
   payment: "Оплата",
+  fab_t: "Задним числом",
+  fab_sub: "Добавьте запись за любой день — выберите дату, введите и сохраните; книга и итоги обновятся сразу.",
+  fab_aria: "Добавить запись задним числом",
 };
 
 // de/fr/es/ar: core translated, extended falls back to en
@@ -245,6 +254,9 @@ const de: Dict = {
   go_pro: "Pro",
   pro_active: "Pro aktiv",
   payment: "Zahlung",
+  fab_t: "Nachträglicher Eintrag",
+  fab_sub: "Fügen Sie einem beliebigen Tag einen Eintrag hinzu — Datum wählen, eingeben und speichern; Buch und Summen aktualisieren sich sofort.",
+  fab_aria: "Nachträglichen Eintrag hinzufügen",
 };
 
 const fr: Dict = {
@@ -300,6 +312,9 @@ const fr: Dict = {
   go_pro: "Pro",
   pro_active: "Pro actif",
   payment: "Paiement",
+  fab_t: "Saisie rétroactive",
+  fab_sub: "Ajoutez une entrée à n'importe quel jour — choisissez la date, saisissez et enregistrez ; le registre et les totaux se mettent à jour instantanément.",
+  fab_aria: "Ajouter une saisie rétroactive",
 };
 
 const es: Dict = {
@@ -355,6 +370,9 @@ const es: Dict = {
   go_pro: "Pro",
   pro_active: "Pro activo",
   payment: "Pago",
+  fab_t: "Registro retroactivo",
+  fab_sub: "Añade una entrada a cualquier día: elige la fecha, escribe y guarda; el libro y los totales se actualizan al instante.",
+  fab_aria: "Añadir registro retroactivo",
 };
 
 const ar: Dict = {
@@ -410,6 +428,9 @@ const ar: Dict = {
   go_pro: "احترافي",
   pro_active: "احترافي مفعّل",
   payment: "الدفع",
+  fab_t: "تسجيل بأثر رجعي",
+  fab_sub: "أضف قيدًا إلى أي يوم — اختر التاريخ وأدخل واحفظ؛ السجل والإجماليات تتحدث فورًا.",
+  fab_aria: "إضافة تسجيل بأثر رجعي",
 };
 
 const MAP: Record<LocaleCode, Dict> = {

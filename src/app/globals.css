@@ -578,6 +578,16 @@ html {
   stroke-width: 1.6;
 }
 
+/* ARAÇ ÇUBUĞU İKON KİLİDİ: .snap-b içindeki her ikon her ekranda TAM 16px.
+   Lucide glyph'leri aynı kutuda farklı yoğunlukta çizilir (Users dolgun, MoonStar
+   seyrek); ölçü sabitlenince mobilde "biri büyük biri küçük" algısı imkânsızlaşır.
+   width/height attribute'unu override eder — prop değişse bile boyut kaymaz. */
+.desk-app .snap-b button svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
 .desk-app [class*="bg-emerald"] svg,
 .desk-app [class*="bg-slate-900"] svg,
 .desk-app [class*="bg-slate-800"] svg,

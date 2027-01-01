@@ -15,6 +15,7 @@ import { TakvimPanel } from "./TakvimPanel";
 import { KlavuzPaneli } from "./KlavuzPaneli";
 import { ProBanner } from "./ProBanner";
 import { PwaInstallBtn, KurulumModal } from "./PwaInstallBtn";
+import { GeriEkleFab } from "./GeriEkleFab";
 
 export function LedgerApp({
   initial,
@@ -376,32 +377,35 @@ export function LedgerApp({
             <HeaderStat label={t("monthly_rent")} value={fm(ayarlar.aylikKiraKarsiligi)} />
           </div>
 
+          {/* Araç çubuğu: TÜM ikonlar 16px sabit (bkz. globals.css .snap-b svg kilidi) —
+              telefon/tablet/masaüstü boyut kayması yok; glyph yoğunluk farkları olsa bile
+              tek ölçü kullanılır. Buton geometrisi her yerde aynı (min-h-11 mobil). */}
           <div className="scroll-thin snap-x-b -mx-1 flex w-full gap-1.5 overflow-x-auto px-1 pb-1 sm:ml-auto sm:w-auto sm:flex-wrap sm:overflow-visible sm:pb-0 lg:ml-0">
             <div className="snap-b">
             <PwaInstallBtn />
             </div>
-            <div className="snap-b"><ToolBtn onClick={() => router.push("/app/musteriler")}><I name="users" /> {t("mus_title")}</ToolBtn></div>
+            <div className="snap-b"><ToolBtn onClick={() => router.push("/app/musteriler")}><I name="users" size={16} /> {t("mus_title")}</ToolBtn></div>
             {sector === "teknik_servis" ? (
-              <div className="snap-b"><ToolBtn onClick={() => router.push("/app/teknik-servis")}><I name="wrench" /> {t("ts_title")}</ToolBtn></div>
+              <div className="snap-b"><ToolBtn onClick={() => router.push("/app/teknik-servis")}><I name="wrench" size={16} /> {t("ts_title")}</ToolBtn></div>
             ) : null}
             {sector === "ayakkabi" ? (
-              <div className="snap-b"><ToolBtn onClick={() => router.push("/app/ayakkabi-tamiri")}><I name="footprints" /> {t("ay_title")}</ToolBtn></div>
+              <div className="snap-b"><ToolBtn onClick={() => router.push("/app/ayakkabi-tamiri")}><I name="footprints" size={16} /> {t("ay_title")}</ToolBtn></div>
             ) : null}
-            <div className="snap-b"><ToolBtn onClick={() => setTakvimOpen(true)}><I name="calendar" /> {t("calendar")}</ToolBtn></div>
-            <div className="snap-b"><ToolBtn onClick={() => setGunOpen(true)}><I name="day" /> {t("day_end")}</ToolBtn></div>
-            <div className="snap-b"><ToolBtn onClick={() => setAyOpen(true)}><I name="month" /> {t("month_end")}</ToolBtn></div>
-            <div className="snap-b"><ToolBtn onClick={() => setZOpen(true)}><I name="report" /> {t("z_report")}</ToolBtn></div>
+            <div className="snap-b"><ToolBtn onClick={() => setTakvimOpen(true)}><I name="calendar" size={16} /> {t("calendar")}</ToolBtn></div>
+            <div className="snap-b"><ToolBtn onClick={() => setGunOpen(true)}><I name="day" size={16} /> {t("day_end")}</ToolBtn></div>
+            <div className="snap-b"><ToolBtn onClick={() => setAyOpen(true)}><I name="monthClose" size={16} /> {t("month_end")}</ToolBtn></div>
+            <div className="snap-b"><ToolBtn onClick={() => setZOpen(true)}><I name="report" size={16} /> {t("z_report")}</ToolBtn></div>
             <div className="snap-b">
               <ToolBtn onClick={() => downloadExcel("defter", monthRange(year, month).baslangic, monthRange(year, month).bitis)}>
-                <I name="excel" /> {t("excel")}
+                <I name="excel" size={16} /> {t("excel")}
               </ToolBtn>
             </div>
             <div className="snap-b">
               <ToolBtn onClick={() => downloadWord("defter", monthRange(year, month).baslangic, monthRange(year, month).bitis)}>
-                <I name="report" /> Word
+                <I name="word" size={16} /> Word
               </ToolBtn>
             </div>
-            <div className="snap-b"><ToolBtn onClick={yedekAl}><I name="backup" /> {t("backup")}</ToolBtn></div>
+            <div className="snap-b"><ToolBtn onClick={yedekAl}><I name="backup" size={16} /> {t("backup")}</ToolBtn></div>
             <div className="snap-b">
               <ToolBtn
                 onClick={() => {
@@ -411,12 +415,12 @@ export function LedgerApp({
                   setZOpen(true);
                 }}
               >
-                <I name="print" /> {t("print")}
+                <I name="print" size={16} /> {t("print")}
               </ToolBtn>
             </div>
-            <div className="snap-b"><ToolBtn onClick={() => setSettingsOpen(true)}><span title={t("set_title")} className="inline-flex"><I name="settings" /></span></ToolBtn></div>
-            <div className="snap-b"><ToolBtn onClick={() => setTelefonOpen(true)}><I name="phone" /> {t("phone")}</ToolBtn></div>
-            <div className="snap-b"><ToolBtn onClick={() => setKilavuzOpen((v) => !v)}><I name="book" /> {t("guide_toggle")}</ToolBtn></div>
+            <div className="snap-b"><ToolBtn title={t("set_title")} onClick={() => setSettingsOpen(true)}><I name="settings" size={16} /></ToolBtn></div>
+            <div className="snap-b"><ToolBtn onClick={() => setTelefonOpen(true)}><I name="phone" size={16} /> {t("phone")}</ToolBtn></div>
+            <div className="snap-b"><ToolBtn onClick={() => setKilavuzOpen((v) => !v)}><I name="book" size={16} /> {t("guide_toggle")}</ToolBtn></div>
           </div>
           <input
             ref={fileInput}
@@ -504,6 +508,8 @@ export function LedgerApp({
       />
       <TelefonModal open={telefonOpen} onClose={() => setTelefonOpen(false)} />
       <KurulumModal />
+      {/* Geçmiş günlere hızlı/geriye dönük ekleme: ekranın alt ortasındaki şeffaf + düğmesi */}
+      <GeriEkleFab onAdd={addKayit} />
       <TakvimPanel
         open={takvimOpen}
         kayitlar={kayitlar}
@@ -563,7 +569,8 @@ export function LedgerApp({
       />
 
       {toast ? (
-        <div className="no-print fixed bottom-[calc(1rem+env(safe-area-inset-bottom,0px))] left-1/2 z-50 max-w-[92vw] -translate-x-1/2 rounded-2xl bg-slate-900 px-4 py-3 text-center text-sm text-white shadow-lg">
+        /* Toast, alt ortadaki + düğmesinin (GeriEkleFab) ÜSTünde görünür — çakışma yok. */
+        <div className="no-print fixed bottom-[calc(5rem+env(safe-area-inset-bottom,0px))] left-1/2 z-50 max-w-[92vw] -translate-x-1/2 rounded-2xl bg-slate-900 px-4 py-3 text-center text-sm text-white shadow-lg">
           {toast}
         </div>
       ) : null}
@@ -580,10 +587,12 @@ function HeaderStat({ label, value }: { label: string; value: string }) {
   );
 }
 
-function ToolBtn({ children, onClick }: { children: ReactNode; onClick: () => void }) {
+function ToolBtn({ children, onClick, title }: { children: ReactNode; onClick: () => void; title?: string }) {
   return (
     <button
       onClick={onClick}
+      title={title}
+      aria-label={title}
       className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-white px-3.5 py-2 text-xs font-medium text-slate-800 shadow-sm ring-1 ring-slate-900/10 hover:bg-slate-50 active:scale-[0.97] sm:min-h-0 sm:px-3 sm:py-1.5"
     >
       {children}

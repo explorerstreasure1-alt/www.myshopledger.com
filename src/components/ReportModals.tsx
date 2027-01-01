@@ -718,7 +718,7 @@ function HafizaBolumu({
             </button>
           </div>
           <div className="mt-3 rounded-xl border border-rose-500/40 p-3">
-            <p className="inline-flex items-center gap-1.5 text-xs text-rose-200"><I name="warn" size={13} /> {t("mem_danger")}</p>
+            <p className="inline-flex items-center gap-1.5 text-xs text-rose-200"><I name="warn" size={14} /> {t("mem_danger")}</p>
             {sifirlaKurulu ? (
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <button

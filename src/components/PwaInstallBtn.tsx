@@ -78,7 +78,7 @@ export function PwaInstallBtn() {
 
   return (
     <button type="button" onClick={() => void tikla()} title={t("install_app")} className={dugme}>
-      <I name="download" size={15} /> {t("install_app")}
+      <I name="download" size={16} /> {t("install_app")}
     </button>
   );
 }

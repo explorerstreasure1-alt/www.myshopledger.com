@@ -2,6 +2,7 @@
   "name": "Shop Ledger — Small Business Ledger",
   "short_name": "Shop Ledger",
   "description": "Daily income-expense ledger for small businesses",
+  "id": "/app",
   "start_url": "/app",
   "scope": "/",
   "display": "standalone",

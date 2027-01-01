@@ -135,7 +135,7 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
         </div>
 
         <div className="mt-2 flex min-w-0 items-center gap-1.5">
-          <span className="text-slate-500"><I name="search" size={15} /></span>
+          <span className="text-slate-500"><I name="search" size={16} /></span>
           <input
             value={arama}
             onChange={(e) => setArama(e.target.value)}
@@ -148,7 +148,7 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
               className="grid shrink-0 place-items-center rounded-lg px-2 py-1 text-xs text-slate-500 hover:bg-white/40"
               title={t("close")}
             >
-              <I name="close" size={13} />
+              <I name="close" size={14} />
             </button>
           ) : null}
         </div>
@@ -391,7 +391,11 @@ function MoneyInput({
   );
 }
 
-function RowEditor({
+/**
+ * Satır editörü — DEFTER'DE ve "geriye dönük ekle" modalında (GeriEkleFab) ORTAK kullanılır.
+ * Tek editör şablonu: alanlar, çok dilli MoneyInput ve ödeme chip'leri her yerde aynı.
+ */
+export function RowEditor({
   value,
   onChange,
   onSave,
@@ -517,7 +521,7 @@ function PayChip({
     >
       <I
         name={icon}
-        size={15}
+        size={14}
         className={icon === "cash" ? "text-blue-700" : icon === "transfer" ? "text-green-700" : "text-slate-600"}
       />
     </button>

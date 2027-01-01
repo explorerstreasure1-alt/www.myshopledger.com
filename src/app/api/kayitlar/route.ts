@@ -12,6 +12,11 @@ export async function GET() {
   return NextResponse.json({ kayitlar });
 }
 
+/** Açıklama uzunluk tavanı: meşru kullanımda aşmaz; şişkin payload/depocu engeli. */
+const MAKS_ACIKLAMA = 500;
+/** Tutar tavanı: numeric(14,2) kolonunun taşıyabileceği üst sınır (+1 kuruş pay). */
+const MAKS_TUTAR = 999_999_999_999.99;
+
 export async function POST(request: Request) {
   const { db, gate } = await resolveDb();
   if (gate) return gate;
@@ -24,11 +29,17 @@ export async function POST(request: Request) {
   // createKayit clamps downstream, but API should reject invalid input early.
   const gelirRaw = Number(body.gelir);
   const giderRaw = Number(body.gider);
-  const gelir = Number.isFinite(gelirRaw) ? Math.max(0, gelirRaw) : 0;
-  const gider = Number.isFinite(giderRaw) ? Math.max(0, giderRaw) : 0;
+  const gelir = Number.isFinite(gelirRaw) ? Math.min(Math.max(0, gelirRaw), MAKS_TUTAR) : 0;
+  const gider = Number.isFinite(giderRaw) ? Math.min(Math.max(0, giderRaw), MAKS_TUTAR) : 0;
+  // Tarih: ISO biçimi zorunlu (verilmezse bugün). Geçersiz biçim reddedilir —
+  // veri katmanındaki gecerliTarih (2000–2100) korumasına ek erken sınır.
+  const tarihHam = body.tarih ? String(body.tarih) : toISODate();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(tarihHam)) {
+    return NextResponse.json({ error: "invalid-date" }, { status: 400 });
+  }
   const kayit = await db.createKayit({
-    tarih: String(body.tarih || toISODate()),
-    aciklama: String(body.aciklama || ""),
+    tarih: tarihHam,
+    aciklama: String(body.aciklama || "").slice(0, MAKS_ACIKLAMA),
     kategori,
     gelir,
     gider,

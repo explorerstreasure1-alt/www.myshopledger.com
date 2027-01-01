@@ -328,7 +328,7 @@ export function MusteriSayfasi() {
             </div>
             <div className="min-w-0 flex-1">
               <p className="mb-2 flex items-center gap-1.5 text-sm font-bold text-amber-100">
-                <I name="add" size={14} />
+                <I name="add" size={16} />
                 {t("cm_hizliEkle")}
               </p>
               <div className="grid grid-cols-1 gap-2 min-[480px]:grid-cols-2 xl:grid-cols-4">
@@ -345,7 +345,7 @@ export function MusteriSayfasi() {
               </div>
               <div className="mt-2 flex flex-col items-stretch gap-2 min-[480px]:flex-row min-[480px]:items-center">
                 <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-full bg-white/10 px-3 py-2">
-                  <I name="search" size={15} className="shrink-0 text-amber-100/70" />
+                  <I name="search" size={16} className="shrink-0 text-amber-100/70" />
                   <input
                     value={arama}
                     onChange={(e) => setArama(e.target.value)}
@@ -378,7 +378,7 @@ export function MusteriSayfasi() {
             className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold min-h-11 sm:min-h-0 ${copte ? "bg-rose-700 text-white" : "bg-white/10 text-amber-50"}`}
             title={t("mus_deleted")}
           >
-            <I name="delete" size={13} />
+            <I name="delete" size={14} />
           </button>
           <button
             type="button"
@@ -563,7 +563,7 @@ export function MusteriSayfasi() {
     return (
       <span className="flex max-w-full shrink-0 flex-wrap items-center justify-end gap-1 lg:max-w-[190px]" onClick={(e) => e.stopPropagation()}>
         <button type="button" onClick={() => void etiketAcListe(m.id)} className="grid place-items-center rounded-lg border border-slate-300 bg-white p-2.5 text-slate-600 hover:bg-slate-100" title={t("etiket_print")}>
-          <I name="print" size={13} />
+          <I name="print" size={14} />
         </button>
         {hrefAlindi ? (
           <a href={hrefAlindi} target="_blank" rel="noreferrer" onClick={(e) => { gonderOnay(e); }} className="grid place-items-center rounded-lg border border-emerald-200 bg-emerald-50 p-2.5 text-emerald-600 hover:bg-emerald-100" title={`${t("mus_waSend")} · ${t("mus_waAlindi")}`}>
@@ -576,18 +576,18 @@ export function MusteriSayfasi() {
         )}
         {hrefYorum ? (
           <a href={hrefYorum} target="_blank" rel="noreferrer" onClick={(e) => { gonderOnay(e); }} className="grid place-items-center rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-slate-500 hover:bg-slate-100" title={t("mus_yorum")}>
-            <I name="star" size={13} />
+            <I name="star" size={14} />
           </a>
         ) : (
           <span className="grid cursor-not-allowed place-items-center rounded-lg border border-slate-200 bg-slate-50/60 p-2.5 text-slate-400" title={yildizNeden}>
-            <I name="star" size={13} />
+            <I name="star" size={14} />
           </span>
         )}
         <button type="button" onClick={() => void tekrarZiyaret(m.id)} className="grid place-items-center rounded-lg border border-sky-200 bg-white p-2.5 text-sky-700 hover:bg-sky-100" title={t("mus_tekrarZiyaret")}>
-          <I name="refresh" size={13} />
+          <I name="refresh" size={14} />
         </button>
         <button type="button" onClick={() => kartAc(m.id, true)} className="grid place-items-center rounded-lg border border-violet-200 bg-white p-2.5 text-violet-700 hover:bg-violet-100" title={t("cm_duzenle")}>
-          <I name="edit" size={13} />
+          <I name="edit" size={14} />
         </button>
       </span>
     );
@@ -925,7 +925,7 @@ function MusteriDetay({ id, wa, locale, onKapat, duzenleAc }: {
                 {(() => {
                    const yh = yorumHref(); return yh ? (
                     <a href={yh} target="_blank" rel="noreferrer" onClick={(e) => { gonderOnayDetay(e); }} className="grid shrink-0 place-items-center rounded-lg border border-slate-200 bg-slate-50 p-2.5 text-slate-500 hover:bg-slate-100" title={t("mus_yorum")}>
-                      <I name="star" size={13} />
+                      <I name="star" size={14} />
                     </a>
                   ) : null;
                 })()}
@@ -943,7 +943,7 @@ function MusteriDetay({ id, wa, locale, onKapat, duzenleAc }: {
                   className="grid shrink-0 place-items-center rounded-lg border border-sky-200 bg-white p-2.5 text-sky-700 hover:bg-sky-100 disabled:opacity-50"
                   title={t("mus_repeat")}
                 >
-                  <I name="refresh" size={13} />
+                  <I name="refresh" size={14} />
                 </button>
                 {(() => {
                    const href = waHref(z, zi, musteri.ziyaretler.length); return href ? (
@@ -956,7 +956,7 @@ function MusteriDetay({ id, wa, locale, onKapat, duzenleAc }: {
                   <I name="print" size={14} />
                 </button>
                 <button type="button" onClick={() => ziyaretDuzenleBasla(z)} className="grid shrink-0 place-items-center rounded-lg border border-violet-200 bg-white p-2.5 text-violet-700 hover:bg-violet-100" title={t("cm_duzenle")}>
-                  <I name="edit" size={13} />
+                  <I name="edit" size={14} />
                 </button>
               </div>
               )

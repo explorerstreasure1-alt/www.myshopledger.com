@@ -16,18 +16,19 @@ const YONETICI = {
 /**
  * ŞİFRE KURTARMA (talimat §5)
  * ===========================
- * Doğrulama üçlüsü (hepsi sunucuda karşılaştırılır):
+ * Doğrulama dörtlüsü (hepsi sunucuda karşılaştırılır):
  *   1. Kayıtlı e-posta adresi
  *   2. Gizli simge seçimi (kayıtta seçilen sembol — galeriden)
- *   3. Kayıt sırasında verilen 6 haneli PIN
+ *   3. Telefon numarasının son 4 hanesi
+ *   4. Kayıt sırasında verilen 6 haneli PIN
  * Tümü doğruysa kullanıcı DOĞRUDAN yeni şifre belirleme ekranına yönlendirilir
  * (e-posta bağlantısı beklenmez; tek kullanımlık sıfırlama token'ı alınır).
- * Yanlış e-posta/simge/PIN durumunda kurtarma yapılmaz — genel hata gösterilir.
+ * Yanlış e-posta/simge/telefon sonu/PIN durumunda kurtarma yapılmaz — genel hata gösterilir.
  */
 export default function SifreUnuttumPage() {
   const router = useRouter();
   const { t } = useT();
-  const [form, setForm] = useState({ email: "", gizliIconId: "", recoveryPin: "" });
+  const [form, setForm] = useState({ email: "", gizliIconId: "", telefonSonDort: "", recoveryPin: "" });
   const [busy, setBusy] = useState(false);
   const [hata, setHata] = useState<string | null>(null);
   const [denemeSayisi, setDenemeSayisi] = useState(0);
@@ -44,9 +45,12 @@ export default function SifreUnuttumPage() {
 
   async function gonder(e: React.FormEvent) {
     e.preventDefault();
-    const { email, gizliIconId, recoveryPin } = form;
-    if (!email || !gizliIconId || !recoveryPin) {
+    const { email, gizliIconId, telefonSonDort, recoveryPin } = form;
+    if (!email || !gizliIconId || !telefonSonDort || !recoveryPin) {
       setHata(t("unuttum_all_fields")); return;
+    }
+    if (!/^\d{4}$/.test(telefonSonDort)) {
+      setHata(t("unuttum_tel_4")); return;
     }
     if (!/^\d{6}$/.test(recoveryPin)) {
       setHata(t("unuttum_pin_6")); return;
@@ -61,6 +65,7 @@ export default function SifreUnuttumPage() {
         body: JSON.stringify({
           email: email.trim().toLowerCase(),
           gizliIconId,
+          telefonSonDort,
           recoveryPin,
         }),
       });
@@ -113,6 +118,15 @@ export default function SifreUnuttumPage() {
               disabled={busy}
             />
           </div>
+
+          {/* TELEFONUN SON 4 HANESİ — hesap ele geçirmeye karşı ek katman:
+              e-posta + simge + PIN'e ek olarak kaydın yapıldığı numara sorulur. */}
+          <input
+            autoComplete="off" required type="text"
+            value={form.telefonSonDort} onChange={(e) => setField("telefonSonDort", e.target.value.replace(/\D/g, "").slice(0, 4))}
+            placeholder={t("unuttum_tel_ph")} className="mt-1 min-h-11 w-full rounded-xl border border-slate-300 px-3 py-2 text-center font-mono text-base tracking-widest outline-none focus:border-teal-600 sm:text-sm"
+            maxLength={4} inputMode="numeric"
+          />
 
           <input
             autoComplete="off" required type="text"

@@ -89,7 +89,7 @@ export function KilitEkrani({ trialLeft, email, businessName }: { trialLeft: num
           </a>
         </div>
         <a href="/cikis" className="mx-auto mt-3 inline-flex min-h-11 items-center gap-1 text-xs text-slate-500 underline sm:min-h-0">
-          <I name="close" size={12} /> {t("kilit_alt")}
+          <I name="close" size={14} /> {t("kilit_alt")}
         </a>
       </div>
     </div>

@@ -514,6 +514,7 @@ export const authDb = {
       forgotIp: Number(process.env.AUTH_RATE_FORGOT_IP) || 15, // 60 dk'da IP başına
       recovery: 10,                                            // 15 dk'da IP başına (admin kurtarma kodu)
       resend: 3,                                               // 15 dk'da e-posta başına (doğrulama yeniden gönder)
+      resetPw: 10,                                             // 15 dk'da IP başına (şifre sıfırlama token'ı tüketimi)
     };
     return limits[scope] ?? 10;
   },
