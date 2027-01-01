@@ -22,8 +22,10 @@ export const dynamic = "force-dynamic";
  *     mevcut LS aboneliği iptali (cancel) için kullanılır.
  *   - Polar 422 (örn. geçersiz email domain) → veri hatası: 400 dön, link YOK.
  *
- * Güvenlik: oturum geçerliyse atıf (userId/email) OTURUMDAN alınır;
- * istemci gövdesindeki email/userId yalnızca anonim isteklerde kullanılır.
+ * Güvenlik: OTURUM ZORUNLUDUR — Pro aboneliği bir hesaba işlenir; oturumsuz ödeme
+ * hiçbir kullanıcıya eşlenemez (401 auth_required döner). Atıf (userId/email) her
+ * zaman OTURUMDAN alınır; istemci gövdesindeki email/userId'e güvenilmez (yalnızca
+ * oturum e-postası boşsa yedek). Anonim "para ver, Pro'yu kaybetti" durumu kapalı.
  */
 export async function POST(req: Request) {
   const body = (await req.json().catch(() => ({}))) as {
@@ -45,6 +47,16 @@ export async function POST(req: Request) {
   } catch {
     /* oturum çözülemezse anonim akış */
   }
+
+  // GÜVENLİK + BÜTÜNLÜK: Pro aboneliği bir HESABA işlenir. Ödeme ancak oturumun
+  // userId+e-postasıyla eşlenirse Polar webhook'u Pro'yu o hesaba verebilir.
+  // OTURUM YOKSA ÖDEME BAŞLAMAZ: anonim ödeme hiçbir hesaba bağlanamaz → kullanıcı
+  // para verir, Pro'yu alamaz (webhook kullanıcıyı çözemez). İstemci (Pricing.goPro)
+  // anonimse önce /giris'e yönlendirir; bu kontrol alttaki kesin güvencedir.
+  if (!sessionUserId) {
+    return Response.json({ ok: false, error: "auth_required" }, { status: 401 });
+  }
+
   const email = sessionEmail || body.email;
   const userId = sessionUserId || body.userId;
 

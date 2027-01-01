@@ -18,6 +18,25 @@ export function Pricing() {
     setBusy(true);
     setMsg(null);
     try {
+      // Pro aboneliği bir HESABA işlenir: ödeme, oturumun userId+e-postasıyla eşlenir
+      // (Polar webhook'u external_customer_id/e-posta ile Pro'yu YALNIZCA o hesaba verir).
+      // Anonim ödeme hiçbir hesaba bağlanamaz → kullanıcı para verir, Pro'yu alamaz.
+      // Bu yüzden önce oturum şart: yoksa "kayıt olun / giriş yapın" diye girişe gönder.
+      let authed = false;
+      try {
+        const meRes = await fetch("/api/auth/me", { cache: "no-store" });
+        if (meRes.ok) {
+          const me = (await meRes.json()) as { authenticated?: boolean };
+          authed = Boolean(me?.authenticated);
+        }
+      } catch {
+        authed = false;
+      }
+      if (!authed) {
+        // Giriş/kayıt sonrası hesap paneline (abonelik/Pro'ya geçiş orada) dönsün.
+        window.location.href = "/giris?next=" + encodeURIComponent("/hesabim");
+        return;
+      }
       const res = await fetch("/api/billing/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
