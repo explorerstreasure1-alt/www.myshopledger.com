@@ -4,12 +4,14 @@ import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { useT } from "@/lib/i18n";
+import { PwaInstallBanner } from "@/components/PwaInstallBanner";
 
 export default function SifreSifirlaPage() {
   return (
     <Suspense fallback={<div className="grid min-h-dvh place-items-center bg-gradient-to-b from-slate-50 to-slate-100" />}>
       <>
         <SifreSifirlaIcerik />
+        <PwaInstallBanner />
       </>
     </Suspense>
   );

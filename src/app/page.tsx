@@ -4,6 +4,7 @@ import { GlobalBar } from "@/components/GlobalBar";
 import { Pricing } from "@/components/Pricing";
 import { AnimatedLedgerBg } from "@/components/AnimatedLedgerBg";
 import { PwaAnaKur } from "@/components/PwaLanding";
+import { PwaInstallBanner } from "@/components/PwaInstallBanner";
 import { I } from "@/components/ui-icon";
 import { useT } from "@/lib/i18n";
 
@@ -94,6 +95,10 @@ export default function Landing() {
           </p>
         </footer>
       </div>
+      {/* Sabit alt "Uygulamayı İndir" banner'ı (Android; kuruluysa/kapatıldıysa gizli).
+          NOT: Açılır kurulum PENCERESİ (KurulumModal) bilinçli olarak YOK — otomatik
+          açılan bildirim benzeri pencereler kullanıcı talebiyle kaldırıldı. */}
+      <PwaInstallBanner />
     </div>
   );
 }

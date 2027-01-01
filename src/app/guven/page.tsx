@@ -5,6 +5,7 @@ import { GlobalBar } from "@/components/GlobalBar";
 import { AnimatedLedgerBg } from "@/components/AnimatedLedgerBg";
 import { I, type IconName } from "@/components/ui-icon";
 import { useT } from "@/lib/i18n";
+import { PwaInstallBanner } from "@/components/PwaInstallBanner";
 
 /** Bu sayfadaki metinlerin tamamı 7 dilde de mevcut (bkz. i18n-dict.ts). */
 
@@ -194,6 +195,7 @@ export default function GuvenPage() {
           {t("guv_mail_t")}
         </a>
       </div>
+      <PwaInstallBanner />
     </div>
   );
 }
