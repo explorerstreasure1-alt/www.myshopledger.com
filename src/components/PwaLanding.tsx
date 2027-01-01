@@ -328,7 +328,8 @@ export function PwaAnaKur() {
 
   return (
     <>
-      <span className="inline-flex flex-col items-center">
+      {/* data-pwa-kurulum: standalone (kurulu) modda CSS ile ilk boyamada gizlenir → flaşör olmaz. */}
+      <span data-pwa-kurulum className="inline-flex flex-col items-center">
         <button
           type="button"
           onClick={() => void tikla()}

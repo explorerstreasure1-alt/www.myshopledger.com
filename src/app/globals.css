@@ -558,6 +558,17 @@ html {
   }
 }
 
+/* === PWA KURULUM DÜĞMELERİ — uygulama ZATEN kuruluysa (standalone) gizle ===
+   JS "kurulu mu?" kontrolü ancak mount Sonra çalışır; o ana kadar SSR basılan
+   kurulum düğmesi bir görünüp kaybolurdu (flaör). CSS bu medya sorgusuyla
+   İLK BOYAMADA devreye girer → standalone'da düğme hiç görünmez, flaşör olmaz.
+   (Standalone olmayan normal tarayıcıda düğme görünmeye devam eder.) */
+@media (display-mode: standalone) {
+  [data-pwa-kurulum] {
+    display: none !important;
+  }
+}
+
 /* === Kâğıt cilt: koyu yüzeyleri fildişine çevir (giriş ekranı bu kapsamın dışındadır) === */
 .desk-app [class~="bg-black/25"],
 .desk-app [class~="bg-black/20"],
