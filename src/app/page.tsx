@@ -5,8 +5,9 @@ import { Pricing } from "@/components/Pricing";
 import { AnimatedLedgerBg } from "@/components/AnimatedLedgerBg";
 import { I } from "@/components/ui-icon";
 import { useT } from "@/lib/i18n";
-import { usePwaKur } from "@/components/PwaInstallBtn";
+import { usePwaKur, iosMu } from "@/components/PwaInstallBtn";
 import { PwaInstallBanner } from "@/components/PwaInstallBanner";
+import { KurulumModal } from "@/components/PwaInstallBtn";
 
 const IKONLAR = ["report", "excel", "globe"] as const;
 const MESLEKLER = ["land_p1", "land_p2", "land_p3", "land_p4", "land_p5", "land_p6", "land_p7", "land_p8"] as const;
@@ -14,6 +15,7 @@ const MESLEKLER = ["land_p1", "land_p2", "land_p3", "land_p4", "land_p5", "land_
 export default function Landing() {
   const { t } = useT();
   const { davet, kurulu, kur } = usePwaKur();
+  const isIos = iosMu();
   const ozellikler = [
     { icon: IKONLAR[0], baslik: t("land_f1t"), aciklama: t("land_f1d") },
     { icon: IKONLAR[1], baslik: t("land_f2t"), aciklama: t("land_f2d") },
@@ -54,6 +56,15 @@ export default function Landing() {
               <button
                 type="button"
                 onClick={kurVeGit}
+                className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-6 py-3 text-sm font-semibold text-white shadow-md hover:bg-emerald-500 active:scale-[0.97]"
+              >
+                <I name="download" size={16} /> {t("install_app")}
+              </button>
+            )}
+            {!kurulu && !davet && isIos && (
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new CustomEvent("tailor-kurulum-ac"))}
                 className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-6 py-3 text-sm font-semibold text-white shadow-md hover:bg-emerald-500 active:scale-[0.97]"
               >
                 <I name="download" size={16} /> {t("install_app")}
@@ -118,6 +129,7 @@ export default function Landing() {
         </footer>
       </div>
       <PwaInstallBanner />
+      <KurulumModal />
     </div>
   );
 }
