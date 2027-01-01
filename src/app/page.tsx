@@ -5,17 +5,36 @@ import { Pricing } from "@/components/Pricing";
 import { AnimatedLedgerBg } from "@/components/AnimatedLedgerBg";
 import { I } from "@/components/ui-icon";
 import { useT } from "@/lib/i18n";
+import { usePwaKur } from "@/components/PwaInstallBtn";
 
 const IKONLAR = ["report", "excel", "globe"] as const;
 const MESLEKLER = ["land_p1", "land_p2", "land_p3", "land_p4", "land_p5", "land_p6", "land_p7", "land_p8"] as const;
 
 export default function Landing() {
   const { t } = useT();
+  const { davet, kurulu, kur } = usePwaKur();
   const ozellikler = [
     { icon: IKONLAR[0], baslik: t("land_f1t"), aciklama: t("land_f1d") },
     { icon: IKONLAR[1], baslik: t("land_f2t"), aciklama: t("land_f2d") },
     { icon: IKONLAR[2], baslik: t("land_f3t"), aciklama: t("land_f3d") },
   ];
+
+  async function kurVeGit() {
+    if (kurulu) {
+      window.location.href = "/app";
+      return;
+    }
+    if (davet) {
+      const s = await kur();
+      if (s === "ok") {
+        window.location.href = "/app";
+        return;
+      }
+    }
+    // Davet yoksa yine de /app'e git (kullanıcı tarayıcı menüsünden kurabilir)
+    window.location.href = "/app";
+  }
+
   return (
     <div className="relative min-h-dvh overflow-x-clip bg-gradient-to-b from-slate-50 to-slate-100 text-slate-900">
       <AnimatedLedgerBg />
@@ -30,6 +49,15 @@ export default function Landing() {
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-slate-600">{t("land_sub")}</p>
           <div className="mt-6 flex flex-wrap justify-center gap-3">
+            {!kurulu && davet && (
+              <button
+                type="button"
+                onClick={kurVeGit}
+                className="inline-flex items-center gap-2 rounded-full bg-emerald-600 px-6 py-3 text-sm font-semibold text-white shadow-md hover:bg-emerald-500 active:scale-[0.97]"
+              >
+                <I name="download" size={16} /> {t("install_app")}
+              </button>
+            )}
             <a href="/app" className="rounded-full bg-slate-900 px-6 py-3 text-sm font-semibold text-white hover:bg-slate-700">
               {t("land_open")}
             </a>
