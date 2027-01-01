@@ -603,8 +603,13 @@ export function LedgerApp({
 const PwaInstallBtnWrapper = memo(function PwaInstallBtnWrapper() {
   const { davet, kurulu, kur } = usePwaKur();
   const { t } = useT();
+  const [mounted, setMounted] = useState(false);
 
-  if (kurulu) {
+  useEffect(() => setMounted(true), []);
+
+  // SSR/hidrasyon sırasında kurulu=false varsayımıyla buton gösterilir
+  // useEffect'te doğru değer set edilir (standalone/ios kontrolü)
+  if (!mounted || kurulu) {
     return <div className="snap-b h-0" aria-hidden="true" />;
   }
 
@@ -620,10 +625,26 @@ const PwaInstallBtnWrapper = memo(function PwaInstallBtnWrapper() {
     }
   }
 
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const btnLabel = isIOS ? t("install_ios_hint") : t("install_app");
+
   return (
     <div className="snap-b">
-      <button type="button" onClick={() => void tikla()} title={t("install_app")} className={PWA_BTN_CLASS}>
-        <I name="download" size={16} /> <span className="min-w-0 truncate">{t("install_app")}</span>
+      <button
+        type="button"
+        onClick={() => void tikla()}
+        title={isIOS ? t("install_ios_hint") : t("install_app")}
+        className={PWA_BTN_CLASS + " relative"}
+        aria-label={isIOS ? t("install_ios_hint") : t("install_app")}
+      >
+        <I name="download" size={16} className="shrink-0" />
+        <span className="min-w-0 truncate">{btnLabel}</span>
+        {/* iOS'ta "Paylaş → Ana Ekrana Ekle" ipucu: küçük + rozeti */}
+        {isIOS && (
+          <span className="absolute -top-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-white/90 text-[9px] font-bold text-emerald-700 ring-1 ring-white">
+            +
+          </span>
+        )}
       </button>
     </div>
   );
