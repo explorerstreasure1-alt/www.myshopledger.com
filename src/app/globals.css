@@ -412,6 +412,78 @@ html {
   .scroll-thin::-webkit-scrollbar {
     height: 4px;
   }
+
+  /* === AY/YIL SEÇİCİ: mobilde taşma ve hizalama düzeltmeleri === */
+  /* Seçici konteyneri: flex item'lar eşit yüksekliğinde, yazı kesilmez */
+  .period-selector {
+    min-height: 44px; /* dokunma hedefi */
+  }
+  /* Ok butonları: sabit boyut, flex-shrink-0 zaten var */
+  .period-selector button[aria-label] {
+    flex-shrink: 0;
+  }
+  /* Select kutuları: aynı yükseklikte, içeriğe göre genişler ama taşmaz */
+  .period-selector select {
+    min-height: 44px;
+    max-width: 100%;
+  }
+  /* Ay select'i: flex-1 ile kalan alanı alır, min-w-0 ile küçülebilir */
+  .period-selector .flex-1 {
+    min-width: 0;
+  }
+
+  /* === ARAÇ ÇUBUĞU (TOOLBAR): 2 sütunlu grid, eşit buton yükseklikleri === */
+  /* Grid container: w-full, 2 sütun, gap-1.5 */
+  .toolbar-grid {
+    width: 100%;
+  }
+  /* Her buton hücresi (.snap-b): içeriği ortala, minimum yükseklik */
+  .toolbar-grid > .snap-b {
+    display: flex;
+    align-items: stretch;
+  }
+  .toolbar-grid > .snap-b > button,
+  .toolbar-grid > .snap-b > div > button {
+    height: 100%;
+    min-height: 44px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  /* PWA butonu kuruluysa (h-0) grid yapısını bozmasın */
+  .toolbar-grid > .snap-b.h-0 {
+    display: none;
+  }
+
+  /* === FİNANSAL ÖZET KARTLARI (TotalsStrip): eşit yükseklik, taşma yok === */
+  .totals-strip-grid > div[class*="rounded-2xl"] {
+    min-height: 84px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+  }
+  .totals-strip-grid > div[class*="rounded-2xl"] > p:last-child {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  /* === HEADER ALT BİLGİ ÇUBUĞU (dönem/kira vb.): yatay taşma yok === */
+  .info-bar-grid {
+    overflow-wrap: anywhere;
+  }
+  .info-bar-grid p,
+  .info-bar-grid div {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  /* Genel: header içindeki flex-wrap öğeler alt alta düzgün dizilsin */
+  header.flex.flex-wrap {
+    gap: 8px; /* gap-2 yerine biraz daha geniş */
+  }
+  header.flex.flex-wrap > * {
+    min-width: 0;
+  }
 }
 
 /* === 60x40 müşteri etiketi (ekranda önizleme + baskıda tam ölçü) === */

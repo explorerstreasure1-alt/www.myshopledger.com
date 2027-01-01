@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, memo } from "react";
 import type { Ayarlar, Kayit, KayitGirdi, Kategori } from "@/lib/types";
 import { KATEGORILER } from "@/lib/types";
 import { useT, catLabel } from "@/lib/i18n";
@@ -23,7 +23,7 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
   const { t, intl, currency, locale } = useT();
   const fm = (v: number, sym = true): string => formatMoneyLocale(v, intl, currency, sym);
   const fms = (v: number): string => formatMoneySignedLocale(v, intl, currency);
-  const fd = (iso: string): string => formatDate(iso, intl);
+  const fd = useCallback((iso: string): string => formatDate(iso, intl), [intl]);
   const today = toISODate();
   const prefix = `${year}-${String(month).padStart(2, "0")}`;
   const rows = useMemo(
@@ -79,7 +79,7 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
       map.set(r.tarih, list);
     }
     return [...map.entries()];
-  }, [rows]);
+  }, [süzülmüş]);
 
   async function addRow() {
     if (!draft.aciklama.trim() || (!draft.gelir && !draft.gider)) return;
@@ -353,7 +353,7 @@ export function NotebookPanel({ kayitlar, year, month, focusDate, onJumpDate, on
  * type="number" tarafından sessizce reddedilir, üstelik Number() onları NaN yapar.
  * Alan metni kendi alfabesiyle tutar, değer parseSayi ile çözülür.
  */
-function MoneyInput({
+const MoneyInput = memo(function MoneyInput({
   value,
   onChange,
   placeholder,
@@ -389,13 +389,13 @@ function MoneyInput({
       dir="ltr"
     />
   );
-}
+});
 
 /**
  * Satır editörü — DEFTER'DE ve "geriye dönük ekle" modalında (GeriEkleFab) ORTAK kullanılır.
  * Tek editör şablonu: alanlar, çok dilli MoneyInput ve ödeme chip'leri her yerde aynı.
  */
-export function RowEditor({
+export const RowEditor = memo(function RowEditor({
   value,
   onChange,
   onSave,
@@ -498,9 +498,9 @@ export function RowEditor({
       </span>
     </div>
   );
-}
+});
 
-function PayChip({
+const PayChip = memo(function PayChip({
   active,
   icon,
   title,
@@ -526,7 +526,7 @@ function PayChip({
       />
     </button>
   );
-}
+});
 
 export function TotalsStrip({
   kayitlar,
@@ -552,8 +552,11 @@ export function TotalsStrip({
   const { t, intl, currency } = useT();
   const fm = (v: number) => formatMoneyLocale(v, intl, currency);
 
+  /* Kart yerleşimi: mobil 2 sütun (dengeli, eşit genişlik) → tablet (md, 768-1023)
+     3 sütun × 2 satır → masaüstü (lg, 1024-1279) 3 sütun → xl (1280+) 6'lı sıra.
+     Tüm kartlar eşit yükseklikte (grid stretch + min-h), içeriğe göre genişler. */
   return (
-    <div className="grid grid-cols-2 gap-2 md:grid-cols-6">
+    <div className="totals-strip-grid grid grid-cols-2 gap-2 md:grid-cols-3 lg:grid-cols-3 xl:grid-cols-6">
       <TotalCard icon="cash" label={t("total_cash")} value={fm(nakit)} />
       <TotalCard icon="card" label={t("total_card")} value={fm(kart)} />
       <TotalCard icon="transfer" label={t("total_transfer")} value={fm(havale)} />
@@ -564,17 +567,21 @@ export function TotalsStrip({
   );
 }
 
-function TotalCard({ icon, label, value, hint }: { icon: IconName; label: string; value: string; hint?: string }) {
+const TotalCard = memo(function TotalCard({ icon, label, value, hint }: { icon: IconName; label: string; value: string; hint?: string }) {
+  /* Kart standardı: eşit genişlik/yükseklik (grid stretch), başlık truncate (kesilmez,
+     ellipsis'lenir), tutar 14px mobil / 16px md+ (masaüstü değişmez) + tabular-nums
+     (rakamlar hizalı), break-words ile asla taşmaz. İkonlar standart 13px.
+     min-h-[84px] ile mobilde eşit yükseklik garanti; flex-col ile içerik dikey ortalanır. */
   return (
-    <div className="rounded-2xl bg-[var(--paper)]/90 px-3 py-2 shadow-sm ring-1 ring-slate-950/10 min-w-0 overflow-hidden">
+    <div className="rounded-2xl bg-[var(--paper)]/90 px-3 py-2.5 shadow-sm ring-1 ring-slate-950/10 min-w-0 overflow-hidden min-h-[84px] flex flex-col justify-between">
       <p className="flex items-center gap-1.5 text-[10px] uppercase tracking-wider text-slate-500">
-        <I name={icon} size={13} />
-        <span className="truncate">{label}</span>
+        <I name={icon} size={13} className="shrink-0" />
+        <span className="min-w-0 truncate">{label}</span>
       </p>
-      <p className="font-semibold tabular-nums text-[var(--ink)] break-words">{value}</p>
-      {hint ? <p className="text-[10px] text-slate-500">{hint}</p> : null}
+      <p className="text-sm font-semibold tabular-nums leading-snug text-[var(--ink)] break-words md:text-base">{value}</p>
+      {hint ? <p className="text-[10px] text-slate-500 truncate">{hint}</p> : null}
     </div>
   );
-}
+});
 
 

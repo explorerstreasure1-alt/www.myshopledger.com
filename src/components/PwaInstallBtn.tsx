@@ -48,20 +48,27 @@ export function usePwaKur() {
   return { davet: olay, kurulu, kur };
 }
 
+// Paylaşılan PWA buton stili — LedgerApp.tsx'te de kullanılır
+export const PWA_BTN_CLASS =
+  "inline-flex min-h-11 w-full items-center justify-center gap-1.5 overflow-hidden rounded-full bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-md hover:bg-emerald-500 active:scale-[0.97] sm:min-h-0 sm:w-auto sm:shrink-0 sm:justify-start sm:px-4 sm:py-1.5";
+
 export function iosMu(): boolean {
   if (typeof navigator === "undefined") return false;
   return /iphone|ipad|ipod/i.test(navigator.userAgent);
 }
 
-/** Toolbar'ın en başına konan göz önünde kurulum düğmesi. Kuruluysa kendini gizler. */
+/**
+ * Toolbar'ın en başına konan göz önünde kurulum düğmesi. Kuruluysa kendini gizler.
+ * Kendi .snap-b grid hücresini SÜRER: kurulu olduğunda bileşen null döner ve
+ * mobildeki iki sütunlu araç çubuğunda BOŞ HÜCRE KALMAZ (wrapper dışarıda olsaydı
+ * kalırdı). Buton geometrisi ToolBtn ile aynı standart: mobilde hücreyi tam dolu +
+ * ortalı + truncate'li etiket; sm+ doğal genişlik. İkon 16px sabit.
+ */
 export function PwaInstallBtn() {
   const { t } = useT();
   const { davet, kurulu, kur } = usePwaKur();
 
   if (kurulu) return null;
-
-  const dugme =
-    "inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-md hover:bg-emerald-500 sm:min-h-0 sm:py-1.5";
 
   // Davet varsa tek dokunuşla kur; yoksa kurulum panelini aç (adımlar orada).
   async function tikla() {
@@ -77,9 +84,11 @@ export function PwaInstallBtn() {
   }
 
   return (
-    <button type="button" onClick={() => void tikla()} title={t("install_app")} className={dugme}>
-      <I name="download" size={16} /> {t("install_app")}
-    </button>
+    <div className="snap-b">
+      <button type="button" onClick={() => void tikla()} title={t("install_app")} className={PWA_BTN_CLASS}>
+        <I name="download" size={16} /> <span className="min-w-0 truncate">{t("install_app")}</span>
+      </button>
+    </div>
   );
 }
 

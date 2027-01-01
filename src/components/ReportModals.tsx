@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, memo } from "react";
 import type { Ayarlar, RaporOzet } from "@/lib/types";
 import { formatMoneyLocale, formatDate, formatDateLong, parseSayi, sayiVeyaSifir } from "@/lib/format";
 import { gonderRapor, raporCanvas, raporJpgIndir, type GonderFormati } from "@/lib/rapor-gorsel";
@@ -383,7 +383,7 @@ export function ReportModal({
   );
 }
 
-function GrafikCubuklari({ rapor }: { rapor: RaporOzet }) {
+const GrafikCubuklari = memo(function GrafikCubuklari({ rapor }: { rapor: RaporOzet }) {
   const { t, intl, currency, locale } = useT();
   const fm = (v: number, sym = true) => formatMoneyLocale(v, intl, currency, sym);
   const fd = (iso: string) => formatDate(iso, intl);
@@ -436,9 +436,9 @@ function GrafikCubuklari({ rapor }: { rapor: RaporOzet }) {
       </div>
     </div>
   );
-}
+});
 
-function Stat({
+const Stat = memo(function Stat({
   label,
   value,
   accent,
@@ -457,7 +457,7 @@ function Stat({
       </p>
     </div>
   );
-}
+});
 
 type SettingsProps = {
   open: boolean;
