@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useT } from "@/lib/i18n";
+import { PwaInstallBanner } from "@/components/PwaInstallBanner";
 
 /**
  * Yönetici kurtarma kodu ile şifre belirleme — adım 1 (talimat §8.D).
@@ -91,6 +92,7 @@ export default function KurtarmaPage() {
           <Link href="/giris" className="underline underline-offset-4 hover:text-teal-600">{t("kur_back")}</Link>
         </p>
       </div>
+      <PwaInstallBanner />
     </div>
   );
 }
