@@ -244,7 +244,11 @@ export type TeknikServisIsi = {
   musteriTelefon: string;
   cihazMarka: string;
   cihazModel: string;
+  /** Cihazın rengi (etiket modülünde de gösterilir). */
+  cihazRengi: string;
   seriNo: string;
+  /** Cihazla verilen aksesuarlar (şarj aleti, kılıf...). */
+  aksesuar: string;
   arizaBildirim: string;
   arizaTespit: string;
   yapilacakIslem: string;
@@ -269,6 +273,8 @@ export type TeknikServisGirdi = {
   musteriId: string;
   cihazMarka?: string;
   cihazModel?: string;
+  cihazRengi?: string;
+  aksesuar?: string;
   seriNo?: string;
   arizaBildirim?: string;
   arizaTespit?: string;

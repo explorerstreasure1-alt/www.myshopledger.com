@@ -28,6 +28,8 @@ export async function PATCH(request: Request, ctx: RouteContext) {
     const is = await db!.updateTeknikServis(id, {
       cihazMarka: body.cihazMarka as string | undefined,
       cihazModel: body.cihazModel as string | undefined,
+      cihazRengi: body.cihazRengi as string | undefined,
+      aksesuar: body.aksesuar as string | undefined,
       seriNo: body.seriNo as string | undefined,
       arizaBildirim: body.arizaBildirim as string | undefined,
       arizaTespit: body.arizaTespit as string | undefined,

@@ -35,6 +35,8 @@ export async function POST(request: Request) {
       musteriId,
       cihazMarka: body.cihazMarka as string | undefined,
       cihazModel: body.cihazModel as string | undefined,
+      cihazRengi: body.cihazRengi as string | undefined,
+      aksesuar: body.aksesuar as string | undefined,
       seriNo: body.seriNo as string | undefined,
       arizaBildirim: body.arizaBildirim as string | undefined,
       arizaTespit: body.arizaTespit as string | undefined,

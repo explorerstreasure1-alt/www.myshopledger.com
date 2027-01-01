@@ -141,6 +141,9 @@ create table if not exists teknik_servis_isleri (
 create index if not exists teknik_servis_user_idx on teknik_servis_isleri (user_id);
 create index if not exists teknik_servis_musteri_idx on teknik_servis_isleri (musteri_id);
 create index if not exists teknik_servis_durum_idx on teknik_servis_isleri (durum);
+-- Etiket entegrasyonu: cihaz rengi + aksesuar (eski kurulumlara EKLENİR; idempotent)
+alter table teknik_servis_isleri add column if not exists cihaz_rengi varchar(60) not null default '';
+alter table teknik_servis_isleri add column if not exists aksesuar text not null default '';
 
 -- ---- Ayakkabı tamiri iş kayıtları ----
 create table if not exists ayakkabi_isleri (

@@ -2812,17 +2812,175 @@ const pwaRo: Record<string, string> = {
   pwa_android_menu: "Android: folosește 'Instalează aplicația' din meniul Chrome (⋮).",
 };
 
+/* ================= TEKNİK SERVİS ETİKETİ MODÜLÜ (12 dil) ================= */
+
+const tsEtiketTr: Record<string, string> = {
+  et_modMusteri: "Müşteri Etiketi", et_modServis: "Servis Etiketi",
+  et_tsKayitlar: "Servis kayıtları", et_tsBos: "Kayıt yok. Önce Teknik Servis'ten cihaz kabulü ekleyin.",
+  et_tsKayitSec: "Soldaki listeden bir servis kaydı seçin — tüm bilgiler otomatik gelir.",
+  et_kayitNo: "Kayıt no", et_cihazRengi: "Cihaz rengi", ts_renk: "Cihaz rengi (ör. Siyah)",
+  ts_aksesuar: "Aksesuarlar (şarj aleti, kılıf…)",
+  et_arizaKisa: "Arıza", et_islemKisa: "Yapılacak işlem", et_musteriKisa: "Müşteri",
+  et_cihazKisa: "Cihaz", et_aksesuarKisa: "Aksesuarlar", et_kabulOnEk: "Kabul:",
+  et_tahminiTeslim: "Tahmini teslim", et_imeiOnEk: "IMEI/SN:", et_servisEtiketiAlt: "Teknik Servis",
+  et_basilmadi: "Basılmadı", et_basildi: "Basıldı", et_alanlar: "Etiket alanları",
+  et_gercekOlcu: "Gerçek ölçü", et_gercekOlcuNot: "PDF/TSPL çıktı birebir gerçek boyutta basılır (ölçekleme yok).",
+};
+
+const tsEtiketEn: Record<string, string> = {
+  et_modMusteri: "Customer Label", et_modServis: "Service Label",
+  et_tsKayitlar: "Service records", et_tsBos: "No records. Add a device intake from Technical Service first.",
+  et_tsKayitSec: "Select a service record from the list — all details come in automatically.",
+  et_kayitNo: "Record no", et_cihazRengi: "Device color", ts_renk: "Device color (e.g. Black)",
+  ts_aksesuar: "Accessories (charger, case…)",
+  et_arizaKisa: "Fault", et_islemKisa: "Work to be done", et_musteriKisa: "Customer",
+  et_cihazKisa: "Device", et_aksesuarKisa: "Accessories", et_kabulOnEk: "Intake:",
+  et_tahminiTeslim: "Est. delivery", et_imeiOnEk: "IMEI/SN:", et_servisEtiketiAlt: "Technical Service",
+  et_basilmadi: "Not printed", et_basildi: "Printed", et_alanlar: "Label fields",
+  et_gercekOlcu: "Real size", et_gercekOlcuNot: "PDF/TSPL output prints at exact real size (no scaling).",
+};
+
+const tsEtiketDe: Record<string, string> = {
+  et_modMusteri: "Kundickett", et_modServis: "Service-Etikett",
+  et_tsKayitlar: "Serviceaufträge", et_tsBos: "Keine Aufträge. Zuerst Geräteannahme im Technischen Service anlegen.",
+  et_tsKayitSec: "Wähle einen Serviceauftrag aus der Liste — alle Daten kommen automatisch.",
+  et_kayitNo: "Auftragsnr.", et_cihazRengi: "Gerätefarbe", ts_renk: "Gerätefarbe (z. B. Schwarz)",
+  ts_aksesuar: "Zubehör (Lader, Hülle…)",
+  et_arizaKisa: "Störung", et_islemKisa: "Zu erledigende Arbeit", et_musteriKisa: "Kunde",
+  et_cihazKisa: "Gerät", et_aksesuarKisa: "Zubehör", et_kabulOnEk: "Annahme:",
+  et_tahminiTeslim: "Vorr. Übergabe", et_imeiOnEk: "IMEI/SN:", et_servisEtiketiAlt: "Technischer Service",
+  et_basilmadi: "Nicht gedruckt", et_basildi: "Gedruckt", et_alanlar: "Etikettfelder",
+  et_gercekOlcu: "Originalgröße", et_gercekOlcuNot: "PDF/TSPL-Ausgabe druckt in exakter Originalgröße (keine Skalierung).",
+};
+
+const tsEtiketFr: Record<string, string> = {
+  et_modMusteri: "Étiquette client", et_modServis: "Étiquette service",
+  et_tsKayitlar: "Fiches de service", et_tsBos: "Aucune fiche. Ajoutez d'abord une réception d'appareil dans le Service technique.",
+  et_tsKayitSec: "Sélectionnez une fiche de service dans la liste — toutes les informations arrivent automatiquement.",
+  et_kayitNo: "N° de fiche", et_cihazRengi: "Couleur de l'appareil", ts_renk: "Couleur de l'appareil (ex. Noir)",
+  ts_aksesuar: "Accessoires (chargeur, coque…)",
+  et_arizaKisa: "Panne", et_islemKisa: "Travaux à réaliser", et_musteriKisa: "Client",
+  et_cihazKisa: "Appareil", et_aksesuarKisa: "Accessoires", et_kabulOnEk: "Réception :",
+  et_tahminiTeslim: "Livraison prévue", et_imeiOnEk: "IMEI/SN :", et_servisEtiketiAlt: "Service technique",
+  et_basilmadi: "Non imprimée", et_basildi: "Imprimée", et_alanlar: "Champs de l'étiquette",
+  et_gercekOlcu: "Taille réelle", et_gercekOlcuNot: "La sortie PDF/TSPL s'imprime à la taille réelle exacte (sans mise à l'échelle).",
+};
+
+const tsEtiketEs: Record<string, string> = {
+  et_modMusteri: "Etiqueta de cliente", et_modServis: "Etiqueta de servicio",
+  et_tsKayitlar: "Órdenes de servicio", et_tsBos: "Sin órdenes. Añada primero una recepción de dispositivo en Servicio técnico.",
+  et_tsKayitSec: "Seleccione una orden de servicio en la lista — todos los datos llegan automáticamente.",
+  et_kayitNo: "N.º de orden", et_cihazRengi: "Color del dispositivo", ts_renk: "Color del dispositivo (p. ej. Negro)",
+  ts_aksesuar: "Accesorios (cargador, funda…)",
+  et_arizaKisa: "Avería", et_islemKisa: "Trabajo a realizar", et_musteriKisa: "Cliente",
+  et_cihazKisa: "Dispositivo", et_aksesuarKisa: "Accesorios", et_kabulOnEk: "Recepción:",
+  et_tahminiTeslim: "Entrega prevista", et_imeiOnEk: "IMEI/SN:", et_servisEtiketiAlt: "Servicio técnico",
+  et_basilmadi: "No impresa", et_basildi: "Impresa", et_alanlar: "Campos de la etiqueta",
+  et_gercekOlcu: "Tamaño real", et_gercekOlcuNot: "La salida PDF/TSPL se imprime en tamaño real exacto (sin escalado).",
+};
+
+const tsEtiketAr: Record<string, string> = {
+  et_modMusteri: "ملصق العميل", et_modServis: "ملصق الخدمة",
+  et_tsKayitlar: "سجلات الخدمة", et_tsBos: "لا توجد سجلات. أضف أولاً استلام جهاز من الخدمة التقنية.",
+  et_tsKayitSec: "اختر سجل خدمة من القائمة — تصل جميع المعلومات تلقائيًا.",
+  et_kayitNo: "رقم السجل", et_cihazRengi: "لون الجهاز", ts_renk: "لون الجهاز (مثال: أسود)",
+  ts_aksesuar: "الإكسسوارات (شاحن، غطاء…)",
+  et_arizaKisa: "العطل", et_islemKisa: "العمل المطلوب", et_musteriKisa: "العميل",
+  et_cihazKisa: "الجهاز", et_aksesuarKisa: "الإكسسوارات", et_kabulOnEk: "الاستلام:",
+  et_tahminiTeslim: "التسليم المتوقع", et_imeiOnEk: "IMEI/الرقم التسلسلي:", et_servisEtiketiAlt: "الخدمة التقنية",
+  et_basilmadi: "لم تُطبع", et_basildi: "مطبوعة", et_alanlar: "حقول الملصق",
+  et_gercekOlcu: "الحجم الحقيقي", et_gercekOlcuNot: "تُطبع المخرجات PDF/TSPL بالحجم الحقيقي الدقيق (بدون تحجيم).",
+};
+
+const tsEtiketRu: Record<string, string> = {
+  et_modMusteri: "Этикетка клиента", et_modServis: "Сервисная этикетка",
+  et_tsKayitlar: "Сервисные записи", et_tsBos: "Записей нет. Сначала добавьте приём устройства в техобслуживании.",
+  et_tsKayitSec: "Выберите сервисную запись из списка — все данные подтянутся автоматически.",
+  et_kayitNo: "№ записи", et_cihazRengi: "Цвет устройства", ts_renk: "Цвет устройства (напр. чёрный)",
+  ts_aksesuar: "Аксессуары (зарядка, чехол…)",
+  et_arizaKisa: "Неисправность", et_islemKisa: "Что сделать", et_musteriKisa: "Клиент",
+  et_cihazKisa: "Устройство", et_aksesuarKisa: "Аксессуары", et_kabulOnEk: "Приём:",
+  et_tahminiTeslim: "Ожидаемая выдача", et_imeiOnEk: "IMEI/SN:", et_servisEtiketiAlt: "Техническое обслуживание",
+  et_basilmadi: "Не напечатано", et_basildi: "Напечатано", et_alanlar: "Поля этикетки",
+  et_gercekOlcu: "Реальный размер", et_gercekOlcuNot: "Вывод PDF/TSPL печатается в точном реальном размере (без масштабирования).",
+};
+
+const tsEtiketIt: Record<string, string> = {
+  et_modMusteri: "Etichetta cliente", et_modServis: "Etichetta servizio",
+  et_tsKayitlar: "Record di servizio", et_tsBos: "Nessun record. Aggiungi prima un'accettazione dispositivo dal Servizio tecnico.",
+  et_tsKayitSec: "Seleziona un record di servizio dall'elenco — tutti i dati arrivano automaticamente.",
+  et_kayitNo: "N. record", et_cihazRengi: "Colore dispositivo", ts_renk: "Colore dispositivo (es. Nero)",
+  ts_aksesuar: "Accessori (caricatore, custodia…)",
+  et_arizaKisa: "Guasto", et_islemKisa: "Lavoro da eseguire", et_musteriKisa: "Cliente",
+  et_cihazKisa: "Dispositivo", et_aksesuarKisa: "Accessori", et_kabulOnEk: "Accettazione:",
+  et_tahminiTeslim: "Consegna prevista", et_imeiOnEk: "IMEI/SN:", et_servisEtiketiAlt: "Servizio tecnico",
+  et_basilmadi: "Non stampata", et_basildi: "Stampata", et_alanlar: "Campi dell'etichetta",
+  et_gercekOlcu: "Dimensioni reali", et_gercekOlcuNot: "L'output PDF/TSPL stampa alle dimensioni reali esatte (nessun ridimensionamento).",
+};
+
+const tsEtiketPt: Record<string, string> = {
+  et_modMusteri: "Etiqueta de cliente", et_modServis: "Etiqueta de serviço",
+  et_tsKayitlar: "Registros de serviço", et_tsBos: "Sem registros. Adicione primeiro uma aceitação de dispositivo no Serviço técnico.",
+  et_tsKayitSec: "Selecione um registro de serviço na lista — todos os dados chegam automaticamente.",
+  et_kayitNo: "N.º do registro", et_cihazRengi: "Cor do dispositivo", ts_renk: "Cor do dispositivo (ex.: Preto)",
+  ts_aksesuar: "Acessórios (carregador, capa…)",
+  et_arizaKisa: "Avaria", et_islemKisa: "Trabalho a realizar", et_musteriKisa: "Cliente",
+  et_cihazKisa: "Dispositivo", et_aksesuarKisa: "Acessórios", et_kabulOnEk: "Aceitação:",
+  et_tahminiTeslim: "Entrega prevista", et_imeiOnEk: "IMEI/SN:", et_servisEtiketiAlt: "Serviço técnico",
+  et_basilmadi: "Não impresso", et_basildi: "Impresso", et_alanlar: "Campos da etiqueta",
+  et_gercekOlcu: "Tamanho real", et_gercekOlcuNot: "A saída PDF/TSPL imprime no tamanho real exato (sem escalonamento).",
+};
+
+const tsEtiketPl: Record<string, string> = {
+  et_modMusteri: "Etykieta klienta", et_modServis: "Etykieta serwisowa",
+  et_tsKayitlar: "Zlecenia serwisowe", et_tsBos: "Brak zleceń. Najpierw dodaj przyjęcie urządzenia w Serwisie technicznym.",
+  et_tsKayitSec: "Wybierz zlecenie serwisowe z listy — wszystkie dane zostaną podane automatycznie.",
+  et_kayitNo: "Nr zlecenia", et_cihazRengi: "Kolor urządzenia", ts_renk: "Kolor urządzenia (np. czarny)",
+  ts_aksesuar: "Akcesoria (ładowarka, etui…)",
+  et_arizaKisa: "Usterka", et_islemKisa: "Do wykonania", et_musteriKisa: "Klient",
+  et_cihazKisa: "Urządzenie", et_aksesuarKisa: "Akcesoria", et_kabulOnEk: "Przyjęcie:",
+  et_tahminiTeslim: "Przewid. wydanie", et_imeiOnEk: "IMEI/SN:", et_servisEtiketiAlt: "Serwis techniczny",
+  et_basilmadi: "Nie drukowano", et_basildi: "Drukowano", et_alanlar: "Pola etykiety",
+  et_gercekOlcu: "Rzeczywisty rozmiar", et_gercekOlcuNot: "Wyjście PDF/TSPL drukuje w dokładnym rzeczywistym rozmiarze (bez skalowania).",
+};
+
+const tsEtiketNl: Record<string, string> = {
+  et_modMusteri: "Klantenlabel", et_modServis: "Servicelabel",
+  et_tsKayitlar: "Serviceopdrachten", et_tsBos: "Geen opdrachten. Voeg eerst een apparaatontvangst toe in Techn. Service.",
+  et_tsKayitSec: "Selecteer een serviceopdracht uit de lijst — alle gegevens komen automatisch binnen.",
+  et_kayitNo: "Opdrachtnr.", et_cihazRengi: "Apparaatkleur", ts_renk: "Apparaatkleur (bijv. Zwart)",
+  ts_aksesuar: "Accessoires (lader, hoes…)",
+  et_arizaKisa: "Storing", et_islemKisa: "Te doen werk", et_musteriKisa: "Klant",
+  et_cihazKisa: "Apparaat", et_aksesuarKisa: "Accessoires", et_kabulOnEk: "Ontvangst:",
+  et_tahminiTeslim: "Verwachte oplevering", et_imeiOnEk: "IMEI/SN:", et_servisEtiketiAlt: "Technische service",
+  et_basilmadi: "Niet geprint", et_basildi: "Geprint", et_alanlar: "Labelvelden",
+  et_gercekOlcu: "Echte maat", et_gercekOlcuNot: "PDF/TSPL-uitvoer drukt op exact ware grootte (zonder schaling).",
+};
+
+const tsEtiketRo: Record<string, string> = {
+  et_modMusteri: "Etichetă client", et_modServis: "Etichetă service",
+  et_tsKayitlar: "Înregistrări service", et_tsBos: "Nicio înregistrare. Adaugă mai întâi o recepție de dispozitiv din Service tehnic.",
+  et_tsKayitSec: "Selectează o înregistrare service din listă — toate informațiile vin automat.",
+  et_kayitNo: "Nr. înregistrare", et_cihazRengi: "Culoarea dispozitivului", ts_renk: "Culoarea dispozitivului (ex. Negru)",
+  ts_aksesuar: "Accesorii (încărcător, husă…)",
+  et_arizaKisa: "Defect", et_islemKisa: "Lucrări de făcut", et_musteriKisa: "Client",
+  et_cihazKisa: "Dispozitiv", et_aksesuarKisa: "Accesorii", et_kabulOnEk: "Recepție:",
+  et_tahminiTeslim: "Livrare prevăzută", et_imeiOnEk: "IMEI/SN:", et_servisEtiketiAlt: "Service tehnic",
+  et_basilmadi: "Netipărită", et_basildi: "Tipărită", et_alanlar: "Câmpurile etichetei",
+  et_gercekOlcu: "Mărime reală", et_gercekOlcuNot: "Ieșirea PDF/TSPL se tipărește la mărimea reală exactă (fără scalare).",
+};
+
 export const globalDicts: Record<LocaleCode, Record<string, string>> = {
-  tr: { ...tr, ...sektorTr, ...authTr, ...kurtarmaTr, ...adminTr, ...uiTr, ...pwaTr },
-  en: { ...en, ...sektorEn, ...authEn, ...kurtarmaEn, ...adminEn, ...uiEn, ...pwaEn },
-  de: { ...de, ...sektorDe, ...authDe, ...kurtarmaDe, ...adminDe, ...uiDe, ...pwaDe },
-  fr: { ...fr, ...sektorFr, ...authFr, ...kurtarmaFr, ...adminFr, ...uiFr, ...pwaFr },
-  es: { ...es, ...sektorEs, ...authEs, ...kurtarmaEs, ...adminEs, ...uiEs, ...pwaEs },
-  ar: { ...ar, ...sektorAr, ...authAr, ...kurtarmaAr, ...adminAr, ...uiAr, ...pwaAr },
-  ru: { ...ru, ...sektorRu, ...authRu, ...kurtarmaRu, ...adminRu, ...uiRu, ...pwaRu },
-  it: { ...it, ...sektorIt, ...authIt, ...kurtarmaIt, ...adminIt, ...uiIt, ...pwaIt },
-  pt: { ...pt, ...sektorPt, ...authPt, ...kurtarmaPt, ...adminPt, ...uiPt, ...pwaPt },
-  pl: { ...pl, ...sektorPl, ...authPl, ...kurtarmaPl, ...adminPl, ...uiPl, ...pwaPl },
-  nl: { ...nl, ...sektorNl, ...authNl, ...kurtarmaNl, ...adminNl, ...uiNl, ...pwaNl },
-  ro: { ...ro, ...sektorRo, ...authRo, ...kurtarmaRo, ...adminRo, ...uiRo, ...pwaRo },
+  tr: { ...tr, ...sektorTr, ...authTr, ...kurtarmaTr, ...adminTr, ...uiTr, ...pwaTr, ...tsEtiketTr },
+  en: { ...en, ...sektorEn, ...authEn, ...kurtarmaEn, ...adminEn, ...uiEn, ...pwaEn, ...tsEtiketEn },
+  de: { ...de, ...sektorDe, ...authDe, ...kurtarmaDe, ...adminDe, ...uiDe, ...pwaDe, ...tsEtiketDe },
+  fr: { ...fr, ...sektorFr, ...authFr, ...kurtarmaFr, ...adminFr, ...uiFr, ...pwaFr, ...tsEtiketFr },
+  es: { ...es, ...sektorEs, ...authEs, ...kurtarmaEs, ...adminEs, ...uiEs, ...pwaEs, ...tsEtiketEs },
+  ar: { ...ar, ...sektorAr, ...authAr, ...kurtarmaAr, ...adminAr, ...uiAr, ...pwaAr, ...tsEtiketAr },
+  ru: { ...ru, ...sektorRu, ...authRu, ...kurtarmaRu, ...adminRu, ...uiRu, ...pwaRu, ...tsEtiketRu },
+  it: { ...it, ...sektorIt, ...authIt, ...kurtarmaIt, ...adminIt, ...uiIt, ...pwaIt, ...tsEtiketIt },
+  pt: { ...pt, ...sektorPt, ...authPt, ...kurtarmaPt, ...adminPt, ...uiPt, ...pwaPt, ...tsEtiketPt },
+  pl: { ...pl, ...sektorPl, ...authPl, ...kurtarmaPl, ...adminPl, ...uiPl, ...pwaPl, ...tsEtiketPl },
+  nl: { ...nl, ...sektorNl, ...authNl, ...kurtarmaNl, ...adminNl, ...uiNl, ...pwaNl, ...tsEtiketNl },
+  ro: { ...ro, ...sektorRo, ...authRo, ...kurtarmaRo, ...adminRo, ...uiRo, ...pwaRo, ...tsEtiketRo },
 };

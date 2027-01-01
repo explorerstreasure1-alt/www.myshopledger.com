@@ -119,8 +119,12 @@ export const teknikServisIsleri = pgTable("teknik_servis_isleri", {
   musteriId: uuid("musteri_id").notNull(),
   cihazMarka: varchar("cihaz_marka", { length: 80 }).notNull().default(""),
   cihazModel: varchar("cihaz_model", { length: 80 }).notNull().default(""),
+  /** Cihazın rengi (etiket modülünde de gösterilir). */
+  cihazRengi: varchar("cihaz_rengi", { length: 60 }).notNull().default(""),
   /** IMEI veya seri numarası. */
   seriNo: varchar("seri_no", { length: 60 }).notNull().default(""),
+  /** Cihazla birlikte verilen aksesuarlar (şarj aleti, kılıf, hafıza kartı...). */
+  aksesuar: text("aksesuar").notNull().default(""),
   /** Müşterinin bildirdiği arıza. */
   arizaBildirim: text("ariza_bildirim").notNull().default(""),
   /** Teknik servisin arıza tespiti. */

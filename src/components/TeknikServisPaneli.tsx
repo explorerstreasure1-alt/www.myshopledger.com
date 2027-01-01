@@ -32,7 +32,9 @@ type FormDurum = {
   yeniTelefon: string;
   cihazMarka: string;
   cihazModel: string;
+  cihazRengi: string;
   seriNo: string;
+  aksesuar: string;
   arizaBildirim: string;
   arizaTespit: string;
   yapilacakIslem: string;
@@ -54,7 +56,9 @@ const BOS_FORM: FormDurum = {
   yeniTelefon: "",
   cihazMarka: "",
   cihazModel: "",
+  cihazRengi: "",
   seriNo: "",
+  aksesuar: "",
   arizaBildirim: "",
   arizaTespit: "",
   yapilacakIslem: "",
@@ -142,7 +146,9 @@ export function TeknikServisPaneli() {
         yeniTelefon: "",
         cihazMarka: is.cihazMarka,
         cihazModel: is.cihazModel,
+        cihazRengi: is.cihazRengi ?? "",
         seriNo: is.seriNo,
+        aksesuar: is.aksesuar ?? "",
         arizaBildirim: is.arizaBildirim,
         arizaTespit: is.arizaTespit,
         yapilacakIslem: is.yapilacakIslem,
@@ -205,6 +211,8 @@ export function TeknikServisPaneli() {
         musteriId,
         cihazMarka: form.cihazMarka,
         cihazModel: form.cihazModel,
+        cihazRengi: form.cihazRengi,
+        aksesuar: form.aksesuar,
         seriNo: form.seriNo,
         arizaBildirim: form.arizaBildirim,
         arizaTespit: form.arizaTespit,
@@ -429,6 +437,11 @@ export function TeknikServisPaneli() {
                 <input value={form.cihazMarka} onChange={(e) => setForm({ ...form, cihazMarka: e.target.value })} placeholder={t("ts_marka")} className="min-h-11 rounded-xl border border-slate-300 px-3 py-2 text-sm" />
                 <input value={form.cihazModel} onChange={(e) => setForm({ ...form, cihazModel: e.target.value })} placeholder={t("ts_model")} className="min-h-11 rounded-xl border border-slate-300 px-3 py-2 text-sm" />
               </div>
+              {/* Cihaz rengi + aksesuar: etiket modülünde (100×150 servis etiketi) de görünür */}
+              <div className="grid gap-2 sm:grid-cols-2">
+                <input value={form.cihazRengi} onChange={(e) => setForm({ ...form, cihazRengi: e.target.value })} placeholder={t("ts_renk")} className="min-h-11 rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+                <input value={form.aksesuar} onChange={(e) => setForm({ ...form, aksesuar: e.target.value })} placeholder={t("ts_aksesuar")} className="min-h-11 rounded-xl border border-slate-300 px-3 py-2 text-sm" />
+              </div>
               <input value={form.seriNo} onChange={(e) => setForm({ ...form, seriNo: e.target.value })} placeholder={t("ts_seri")} className="min-h-11 rounded-xl border border-slate-300 px-3 py-2 text-sm" />
               <textarea value={form.arizaBildirim} onChange={(e) => setForm({ ...form, arizaBildirim: e.target.value })} placeholder={t("ts_ariza_bildirim")} rows={2} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
               <textarea value={form.arizaTespit} onChange={(e) => setForm({ ...form, arizaTespit: e.target.value })} placeholder={t("ts_ariza_tespit")} rows={2} className="rounded-xl border border-slate-300 px-3 py-2 text-sm" />
@@ -629,6 +642,13 @@ function IsKarti({
           className="inline-flex min-h-11 items-center gap-1 rounded-full bg-white px-3.5 py-2 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 sm:min-h-0 sm:py-1.5"
         >
           <I name="receipt" size={14} /> {t("ts_fis")}
+        </a>
+        {/* Etiket köprüsü: kayıt bilgileri Etiket Stüdyosu'nda OTOMATIK gelir (100×150 servis etiketi) */}
+        <a
+          href={`/app/etiket?ts=${is.id}`}
+          className="inline-flex min-h-11 items-center gap-1 rounded-full bg-white px-3.5 py-2 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 sm:min-h-0 sm:py-1.5"
+        >
+          <I name="print" size={14} /> {t("etiket_print")}
         </a>
         <button onClick={onDuzenle} className="inline-flex min-h-11 items-center gap-1 rounded-full bg-white px-3.5 py-2 text-[11px] font-semibold text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 sm:min-h-0 sm:py-1.5">
           <I name="edit" size={14} /> {t("edit")}

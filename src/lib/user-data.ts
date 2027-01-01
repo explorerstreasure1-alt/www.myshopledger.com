@@ -584,7 +584,9 @@ export async function createScopedDb(userId: string, sector: string | null): Pro
       musteriTelefon: m?.telefon ?? "",
       cihazMarka: row.cihazMarka,
       cihazModel: row.cihazModel,
+      cihazRengi: row.cihazRengi ?? "",
       seriNo: row.seriNo,
+      aksesuar: row.aksesuar ?? "",
       arizaBildirim: row.arizaBildirim,
       arizaTespit: row.arizaTespit,
       yapilacakIslem: row.yapilacakIslem,
@@ -1231,7 +1233,9 @@ export async function createScopedDb(userId: string, sector: string | null): Pro
         musteriId: input.musteriId,
         cihazMarka: kisa(input.cihazMarka, 80),
         cihazModel: kisa(input.cihazModel, 80),
+        cihazRengi: kisa(input.cihazRengi, 60),
         seriNo: kisa(input.seriNo, 60),
+        aksesuar: kisa(input.aksesuar, 500),
         arizaBildirim: kisa(input.arizaBildirim, 2000),
         arizaTespit: kisa(input.arizaTespit, 2000),
         yapilacakIslem: kisa(input.yapilacakIslem, 2000),
@@ -1267,6 +1271,8 @@ export async function createScopedDb(userId: string, sector: string | null): Pro
       const set: Record<string, unknown> = {};
       if (patch.cihazMarka !== undefined) set.cihazMarka = kisa(patch.cihazMarka, 80);
       if (patch.cihazModel !== undefined) set.cihazModel = kisa(patch.cihazModel, 80);
+      if (patch.cihazRengi !== undefined) set.cihazRengi = kisa(patch.cihazRengi, 60);
+      if (patch.aksesuar !== undefined) set.aksesuar = kisa(patch.aksesuar, 500);
       if (patch.seriNo !== undefined) set.seriNo = kisa(patch.seriNo, 60);
       if (patch.arizaBildirim !== undefined) set.arizaBildirim = kisa(patch.arizaBildirim, 2000);
       if (patch.arizaTespit !== undefined) set.arizaTespit = kisa(patch.arizaTespit, 2000);
