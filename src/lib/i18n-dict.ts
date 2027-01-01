@@ -768,12 +768,119 @@ const authEn: Record<string, string> = {
   auth_existing_recovery: "I have an admin recovery code",
 };
 
+/* ================= PWA KURULUM REHBERİ (7 dil) ================= */
+
+const pwaTr: Record<string, string> = {
+  pwa_ana_kur: "Uygulamayı Yükle",
+  pwa_ana_kur_alt: "Telefonuna uygulama gibi kurulur — ana ekrandan tek dokunuşla aç.",
+  pwa_inapp_t: "Bu tarayıcıdan kurulum yapılamaz",
+  pwa_inapp_b: "Shop Ledger, WhatsApp / Instagram / Facebook'un kendi tarayıcısında kurulamaz. Bağlantıyı kopyala ve tarayıcında (Chrome veya Safari) aç.",
+  pwa_inapp_adim: "Menüden de açabilirsin: ⋮ veya Paylaş → 'Tarayıcıda aç'.",
+  pwa_inapp_kopyala: "Bağlantıyı kopyala",
+  pwa_inapp_kopyalandi: "Kopyalandı ✓",
+  pwa_ios_adim1: "Safari'de Paylaş düğmesine dokun (kareli ok)",
+  pwa_ios_adim2: "Açılan menüde 'Ana Ekrana Ekle' seçeneğini seç",
+  pwa_ios_adim3: "'Ekle'ye dokun — Shop Ledger simgesi ana ekrana gelir",
+  pwa_ios_safari_degil: "iPhone'da uygulama kurulumu yalnızca Safari ile yapılır. Bu bağlantıyı Safari'de aç, sonra Paylaş → 'Ana Ekrana Ekle' yolunu izle.",
+  pwa_android_menu: "Android: Chrome menüsünden (⋮) 'Uygulamayı yükle' seçeneğini kullan.",
+};
+
+const pwaEn: Record<string, string> = {
+  pwa_ana_kur: "Install the App",
+  pwa_ana_kur_alt: "Installs like an app on your phone — one tap from the home screen.",
+  pwa_inapp_t: "Can't install from this browser",
+  pwa_inapp_b: "Shop Ledger can't be installed inside the WhatsApp / Instagram / Facebook built-in browser. Copy the link and open it in your browser (Chrome or Safari).",
+  pwa_inapp_adim: "Or open it from the menu: ⋮ or Share → 'Open in browser'.",
+  pwa_inapp_kopyala: "Copy link",
+  pwa_inapp_kopyalandi: "Copied ✓",
+  pwa_ios_adim1: "In Safari, tap the Share button (square with arrow)",
+  pwa_ios_adim2: "Choose 'Add to Home Screen' in the menu",
+  pwa_ios_adim3: "Tap 'Add' — the Shop Ledger icon lands on your home screen",
+  pwa_ios_safari_degil: "On iPhone, app install only works in Safari. Open this link in Safari, then follow Share → 'Add to Home Screen'.",
+  pwa_android_menu: "Android: use 'Install app' from the Chrome menu (⋮).",
+};
+
+const pwaDe: Record<string, string> = {
+  pwa_ana_kur: "App installieren",
+  pwa_ana_kur_alt: "Installiert sich wie eine App auf deinem Handy — ein Tipp vom Startbildschirm.",
+  pwa_inapp_t: "Installation in diesem Browser nicht möglich",
+  pwa_inapp_b: "Shop Ledger kann nicht im eingebauten Browser von WhatsApp / Instagram / Facebook installiert werden. Kopiere den Link und öffne ihn in deinem Browser (Chrome oder Safari).",
+  pwa_inapp_adim: "Oder über das Menü: ⋮ oder Teilen → 'Im Browser öffnen'.",
+  pwa_inapp_kopyala: "Link kopieren",
+  pwa_inapp_kopyalandi: "Kopiert ✓",
+  pwa_ios_adim1: "Tippe in Safari auf die Teilen-Taste (Quadrat mit Pfeil)",
+  pwa_ios_adim2: "Wähle im Menü 'Zum Home-Bildschirm'",
+  pwa_ios_adim3: "Tippe auf 'Hinzufügen' — das Shop-Ledger-Icon erscheint auf dem Home-Bildschirm",
+  pwa_ios_safari_degil: "Auf dem iPhone funktioniert die App-Installation nur in Safari. Öffne diesen Link in Safari und folge dann Teilen → 'Zum Home-Bildschirm'.",
+  pwa_android_menu: "Android: Nutze 'App installieren' im Chrome-Menü (⋮).",
+};
+
+const pwaFr: Record<string, string> = {
+  pwa_ana_kur: "Installer l'app",
+  pwa_ana_kur_alt: "S'installe comme une app sur ton téléphone — une touche depuis l'écran d'accueil.",
+  pwa_inapp_t: "Installation impossible depuis ce navigateur",
+  pwa_inapp_b: "Shop Ledger ne peut pas être installé dans le navigateur intégré de WhatsApp / Instagram / Facebook. Copie le lien et ouvre-le dans ton navigateur (Chrome ou Safari).",
+  pwa_inapp_adim: "Ou via le menu : ⋮ ou Partager → 'Ouvrir dans le navigateur'.",
+  pwa_inapp_kopyala: "Copier le lien",
+  pwa_inapp_kopyalandi: "Copié ✓",
+  pwa_ios_adim1: "Dans Safari, touche le bouton Partager (carré avec flèche)",
+  pwa_ios_adim2: "Choisis 'Sur l'écran d'accueil' dans le menu",
+  pwa_ios_adim3: "Touche 'Ajouter' — l'icône Shop Ledger apparaît sur l'écran d'accueil",
+  pwa_ios_safari_degil: "Sur iPhone, l'installation d'une app ne fonctionne qu'avec Safari. Ouvre ce lien dans Safari, puis suis Partager → 'Sur l'écran d'accueil'.",
+  pwa_android_menu: "Android : utilise 'Installer l'application' dans le menu Chrome (⋮).",
+};
+
+const pwaEs: Record<string, string> = {
+  pwa_ana_kur: "Instalar la app",
+  pwa_ana_kur_alt: "Se instala como una app en tu teléfono — un toque desde la pantalla de inicio.",
+  pwa_inapp_t: "No se puede instalar desde este navegador",
+  pwa_inapp_b: "Shop Ledger no se puede instalar en el navegador interno de WhatsApp / Instagram / Facebook. Copia el enlace y ábrelo en tu navegador (Chrome o Safari).",
+  pwa_inapp_adim: "O desde el menú: ⋮ o Compartir → 'Abrir en el navegador'.",
+  pwa_inapp_kopyala: "Copiar enlace",
+  pwa_inapp_kopyalandi: "Copiado ✓",
+  pwa_ios_adim1: "En Safari, toca el botón Compartir (cuadrado con flecha)",
+  pwa_ios_adim2: "Elige 'Añadir a pantalla de inicio' en el menú",
+  pwa_ios_adim3: "Toca 'Añadir' — el icono de Shop Ledger aparece en tu pantalla de inicio",
+  pwa_ios_safari_degil: "En iPhone, la instalación de apps solo funciona en Safari. Abre este enlace en Safari y luego sigue Compartir → 'Añadir a pantalla de inicio'.",
+  pwa_android_menu: "Android: usa 'Instalar aplicación' en el menú de Chrome (⋮).",
+};
+
+const pwaAr: Record<string, string> = {
+  pwa_ana_kur: "ثبّت التطبيق",
+  pwa_ana_kur_alt: "يُثبَّت كتطبيق على هاتفك — لمسة واحدة من الشاشة الرئيسية.",
+  pwa_inapp_t: "لا يمكن التثبيت من هذا المتصفح",
+  pwa_inapp_b: "لا يمكن تثبيت Shop Ledger داخل متصفح WhatsApp / Instagram / Facebook المدمج. انسخ الرابط وافتحه في متصفحك (Chrome أو Safari).",
+  pwa_inapp_adim: "أو افتحه من القائمة: ⋮ أو مشاركة → 'فتح في المتصفح'.",
+  pwa_inapp_kopyala: "نسخ الرابط",
+  pwa_inapp_kopyalandi: "تم النسخ ✓",
+  pwa_ios_adim1: "في Safari، اضغط زر المشاركة (مربع مع سهم)",
+  pwa_ios_adim2: "اختر 'إضافة إلى الشاشة الرئيسية' من القائمة",
+  pwa_ios_adim3: "اضغط 'إضافة' — تظهر أيقونة Shop Ledger على شاشتك الرئيسية",
+  pwa_ios_safari_degil: "على iPhone، يعمل تثبيت التطبيقات عبر Safari فقط. افتح هذا الرابط في Safari ثم اتبع مشاركة → 'إضافة إلى الشاشة الرئيسية'.",
+  pwa_android_menu: "Android: استخدم 'تثبيت التطبيق' من قائمة Chrome (⋮).",
+};
+
+const pwaRu: Record<string, string> = {
+  pwa_ana_kur: "Установить приложение",
+  pwa_ana_kur_alt: "Устанавливается как приложение на телефон — одно касание с главного экрана.",
+  pwa_inapp_t: "Нельзя установить в этом браузере",
+  pwa_inapp_b: "Shop Ledger нельзя установить во встроенном браузере WhatsApp / Instagram / Facebook. Скопируйте ссылку и откройте её в своём браузере (Chrome или Safari).",
+  pwa_inapp_adim: "Или откройте через меню: ⋮ или Поделиться → 'Открыть в браузере'.",
+  pwa_inapp_kopyala: "Скопировать ссылку",
+  pwa_inapp_kopyalandi: "Скопировано ✓",
+  pwa_ios_adim1: "В Safari нажмите кнопку «Поделиться» (квадрат со стрелкой)",
+  pwa_ios_adim2: "Выберите «На экран «Домой»» в меню",
+  pwa_ios_adim3: "Нажмите «Добавить» — значок Shop Ledger появится на главном экране",
+  pwa_ios_safari_degil: "На iPhone установка приложения работает только в Safari. Откройте эту ссылку в Safari, затем следуйте подсказке: Поделиться → «На экран «Домой»».",
+  pwa_android_menu: "Android: используйте «Установить приложение» в меню Chrome (⋮).",
+};
+
 export const globalDicts: Record<LocaleCode, Record<string, string>> = {
-  tr: { ...tr, ...sektorTr, ...authTr },
-  en: { ...en, ...sektorEn, ...authEn },
-  de: { ...de, ...sektorDe },
-  fr: { ...fr, ...sektorFr },
-  es: { ...es, ...sektorEs },
-  ar: { ...ar, ...sektorAr },
-  ru: { ...ru, ...sektorRu },
+  tr: { ...tr, ...sektorTr, ...authTr, ...pwaTr },
+  en: { ...en, ...sektorEn, ...authEn, ...pwaEn },
+  de: { ...de, ...sektorDe, ...pwaDe },
+  fr: { ...fr, ...sektorFr, ...pwaFr },
+  es: { ...es, ...sektorEs, ...pwaEs },
+  ar: { ...ar, ...sektorAr, ...pwaAr },
+  ru: { ...ru, ...sektorRu, ...pwaRu },
 };

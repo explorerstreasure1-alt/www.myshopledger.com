@@ -55,6 +55,8 @@ import {
   Footprints,
   Wrench,
   UserRound,
+  Share,
+  Copy,
   type LucideIcon,
 } from "lucide-react";
 
@@ -117,6 +119,8 @@ const MAP = {
   footprints: Footprints,
   wrench: Wrench,
   user: UserRound,
+  share: Share,
+  copy: Copy,
 } as const satisfies Record<string, LucideIcon>;
 
 export type IconName = keyof typeof MAP;

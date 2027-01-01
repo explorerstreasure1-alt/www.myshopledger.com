@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { Caveat, DM_Sans, Literata, Noto_Naskh_Arabic, Noto_Sans } from "next/font/google";
+import { PwaKayit } from "@/components/PwaKayit";
 import "./globals.css";
 
 const caveat = Caveat({
@@ -67,7 +68,11 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" data-theme="notebook" translate="no" className={`${caveat.variable} ${literata.variable} ${dmSans.variable} ${notoSans.variable} ${notoArabic.variable}`}>
-      <body className="font-ui antialiased notranslate">{children}</body>
+      <body className="font-ui antialiased notranslate">
+        {/* PWA: service worker'ı her sayfada kayit eder (onbelleksiz — veri diske kopyalanmaz). */}
+        <PwaKayit />
+        {children}
+      </body>
     </html>
   );
 }

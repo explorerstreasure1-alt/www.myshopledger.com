@@ -3,6 +3,7 @@
 import { GlobalBar } from "@/components/GlobalBar";
 import { Pricing } from "@/components/Pricing";
 import { AnimatedLedgerBg } from "@/components/AnimatedLedgerBg";
+import { PwaAnaKur } from "@/components/PwaLanding";
 import { I } from "@/components/ui-icon";
 import { useT } from "@/lib/i18n";
 
@@ -29,7 +30,9 @@ export default function Landing() {
             {t("land_h1b")}
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-slate-600">{t("land_sub")}</p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <div className="mt-6 flex flex-wrap items-start justify-center gap-3">
+            {/* PWA kurulum düğmesi: kurulu cihazda kendini gizler (bkz. PwaLanding). */}
+            <PwaAnaKur />
             <a href="/app" className="rounded-full bg-slate-900 px-6 py-3 text-sm font-semibold text-white hover:bg-slate-700">
               {t("land_open")}
             </a>
