@@ -12,7 +12,7 @@
  * ikinci sinyal olarak ZATEN önce değerlendirilir (bkz. DilTespiti + i18n getLocale).
  */
 
-export type UygulamaDili = "en" | "tr" | "ru" | "de" | "fr" | "es" | "ar";
+export type UygulamaDili = "en" | "tr" | "ru" | "de" | "fr" | "es" | "ar" | "it" | "pt" | "pl" | "nl" | "ro";
 
 export type Ulke = {
   /** ISO 3166-1 alpha-2 */
@@ -29,28 +29,28 @@ export const ULKELER: Ulke[] = [
   { kod: "TR", dial: "+90", ad: "Türkiye", dil: "tr" },
   { kod: "DE", dial: "+49", ad: "Germany", dil: "de" },
   { kod: "AT", dial: "+43", ad: "Austria", dil: "de" },
-  { kod: "CH", dial: "+41", ad: "Switzerland", dil: null },
+  { kod: "CH", dial: "+41", ad: "Switzerland", dil: "de" },
   { kod: "GB", dial: "+44", ad: "United Kingdom", dil: "en" },
   { kod: "IE", dial: "+353", ad: "Ireland", dil: "en" },
   { kod: "US", dial: "+1", ad: "United States", dil: "en" },
-  { kod: "CA", dial: "+1", ad: "Canada", dil: null },
+  { kod: "CA", dial: "+1", ad: "Canada", dil: "fr" },
   { kod: "AU", dial: "+61", ad: "Australia", dil: "en" },
   { kod: "NZ", dial: "+64", ad: "New Zealand", dil: "en" },
   { kod: "FR", dial: "+33", ad: "France", dil: "fr" },
-  { kod: "BE", dial: "+32", ad: "Belgium", dil: null },
+  { kod: "BE", dial: "+32", ad: "Belgium", dil: "nl" },
   { kod: "RU", dial: "+7", ad: "Russia", dil: "ru" },
   { kod: "BY", dial: "+375", ad: "Belarus", dil: "ru" },
-  { kod: "KZ", dial: "+7", ad: "Kazakhstan", dil: null },
+  { kod: "KZ", dial: "+7", ad: "Kazakhstan", dil: "ru" },
   { kod: "ES", dial: "+34", ad: "Spain", dil: "es" },
   { kod: "MX", dial: "+52", ad: "Mexico", dil: "es" },
   { kod: "AR", dial: "+54", ad: "Argentina", dil: "es" },
   { kod: "CO", dial: "+57", ad: "Colombia", dil: "es" },
-  { kod: "IT", dial: "+39", ad: "Italy", dil: null },
-  { kod: "NL", dial: "+31", ad: "Netherlands", dil: null },
-  { kod: "PL", dial: "+48", ad: "Poland", dil: null },
+  { kod: "IT", dial: "+39", ad: "Italy", dil: "it" },
+  { kod: "NL", dial: "+31", ad: "Netherlands", dil: "nl" },
+  { kod: "PL", dial: "+48", ad: "Poland", dil: "pl" },
   { kod: "CZ", dial: "+420", ad: "Czechia", dil: null },
   { kod: "BG", dial: "+359", ad: "Bulgaria", dil: null },
-  { kod: "RO", dial: "+40", ad: "Romania", dil: null },
+  { kod: "RO", dial: "+40", ad: "Romania", dil: "ro" },
   { kod: "GR", dial: "+30", ad: "Greece", dil: null },
   { kod: "UA", dial: "+380", ad: "Ukraine", dil: null },
   { kod: "AZ", dial: "+994", ad: "Azerbaijan", dil: null },
@@ -69,6 +69,10 @@ export const ULKELER: Ulke[] = [
   { kod: "NG", dial: "+234", ad: "Nigeria", dil: "en" },
   { kod: "IN", dial: "+91", ad: "India", dil: "en" },
   { kod: "PK", dial: "+92", ad: "Pakistan", dil: "en" },
+  { kod: "PT", dial: "+351", ad: "Portugal", dil: "pt" },
+  { kod: "BR", dial: "+55", ad: "Brazil", dil: "pt" },
+  { kod: "AO", dial: "+244", ad: "Angola", dil: "pt" },
+  { kod: "MZ", dial: "+258", ad: "Mozambique", dil: "pt" },
 ];
 
 /** Ülke kodundan uygulama dili (desteklenmiyorsa null → çağıran en'e düşer). */
